@@ -236,7 +236,7 @@ function updateBenchmarkContextButton() {
     const button = document.getElementById('benchmark-use-context');
     if (!button) return;
     const hasProfile = hasCompletedContextProfile();
-    const message = 'Complete the context profile in Step 0 to use this.';
+    const message = "Complete the 'Profile my context' wizard to use this.";
     button.classList.toggle('is-disabled', !hasProfile);
     button.setAttribute('aria-disabled', String(!hasProfile));
     button.title = hasProfile

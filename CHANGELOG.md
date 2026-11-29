@@ -5,6 +5,8 @@
 - Added ordered technical-capacity and team-participation gates to context rankings, with explicit exclusions and notices when a collection type is fully gated.
 - Refined roadmap cards and Ranking Results with consistent collection-type chips, focused score breakdowns, and aligned score badges.
 - Added accessible score explanations and a shared ranking-help modal with guidance on filters, scoring, tie-breakers, and roadmap placement, available from Backlog, Ranking Results, and My Answers.
+- Moved the collection-type chip to the end of Backlog card metadata.
+- Replaced the user-facing “Step 0” reference with the visible context-profile wizard name.
 
 ## 2026-11-27 -- Prevented metrics from being dropped for optional blanks
 
