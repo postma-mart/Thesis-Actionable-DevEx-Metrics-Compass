@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-29 -- Context ranking and roadmap improvements
+
+- Added ordered technical-capacity and team-participation gates to context rankings, with explicit exclusions and notices when a collection type is fully gated.
+- Refined roadmap cards and Ranking Results with consistent collection-type chips, focused score breakdowns, and aligned score badges.
+
 ## 2026-11-27 -- Prevented metrics from being dropped for optional blanks
 
 - Added AI-generated Implementation Recipes to each metric for testing.

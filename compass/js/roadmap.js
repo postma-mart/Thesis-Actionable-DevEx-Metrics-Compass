@@ -112,6 +112,41 @@ function roadmapType(metric) {
     return type === 'qualitative' || type === 'quantitative' ? type : '';
 }
 
+function renderRoadmapCollectionGateNotice() {
+    const gatedTypes = ['qualitative', 'quantitative'].filter(type =>
+        contextGateCollectionStatus[type] === 'gated'
+    );
+    if (gatedTypes.length === 0) return '';
+
+    let message;
+    if (gatedTypes.length === 2) {
+        message = 'Your selected technical-capacity and team-participation limits rule out all qualitative and quantitative metrics, so no collection type is available for this plan.';
+    } else {
+        const gatedType = gatedTypes[0];
+        const otherType = gatedType === 'qualitative' ? 'quantitative' : 'qualitative';
+        const gatedLabel = gatedType === 'qualitative' ? 'qualitative' : 'quantitative';
+        const otherStatus = contextGateCollectionStatus[otherType];
+
+        if (otherStatus === 'available') {
+            message = gatedType === 'qualitative'
+                ? 'Your selected technical-capacity and team-participation limits rule out all qualitative metrics, so your plan will be quantitative-only. Quantitative metrics show what changed, but not why.'
+                : 'Your selected technical-capacity and team-participation limits rule out all quantitative metrics, so your plan will be qualitative-only. Qualitative metrics can explain why, but not what changed automatically.';
+        } else {
+            message = `Your selected technical-capacity and team-participation limits rule out every ${gatedLabel} metric in this ranking.`;
+        }
+    }
+
+    return `<div class="roadmap-gate-notice" role="status">${escapeContextHtml(message)}</div>`;
+}
+
+function renderRoadmapEmptySlot(type, hasContextProfile) {
+    const label = type === 'qualitative' ? 'qualitative' : 'quantitative';
+    if (hasContextProfile && contextGateCollectionStatus[type] === 'gated') {
+        return `<span class="roadmap-slot-empty roadmap-slot-empty--gated">No ${label} metrics meet your selected technical-capacity and team-participation limits.</span>`;
+    }
+    return `<span class="roadmap-slot-empty">Drop a ${label} metric</span>`;
+}
+
 function roadmapBudget() {
     const bandwidth = contextProfilingState && contextProfilingState.answers.bandwidth;
     return ROADMAP_BUDGETS[bandwidth] || ROADMAP_BUDGETS.Moderate;
@@ -233,11 +268,16 @@ function renderRoadmapCard(metric, expectedType = null) {
         : '';
     const difficultyLabel = difficulty.label === 'E' ? 'Easy' : difficulty.label === 'M' ? 'Med' : 'Hard';
     const fitScore = metric.roadmapScore ?? 0;
+    const collectionType = String(metric.type || '').toLowerCase();
+    const backlogTypeBadge = !expectedType && ['qualitative', 'quantitative', 'both'].includes(collectionType)
+        ? `<span class="collection-type-chip collection-type-chip--${collectionType}"><span class="collection-type-chip-icon" aria-hidden="true">${contextCollectionIcon(collectionType)}</span>${contextCollectionLabel(collectionType)}</span>`
+        : '';
     return `
         <article class="roadmap-card" draggable="true" data-roadmap-metric-id="${metric.id}">
             <div class="roadmap-card-heading">
                 <strong class="roadmap-card-name">${escapeContextHtml(metric.name || 'Unnamed metric')}</strong>
                 <div class="roadmap-card-metadata">
+                    ${backlogTypeBadge}
                     ${hasContextProfile ? `<span class="roadmap-card-score" title="Recommendation Fit: ${fitScore}/100 match based on your profile">🎯 ${fitScore}</span>` : ''}
                     <span class="roadmap-card-badge roadmap-card-badge--${difficulty.label.toLowerCase()}" title="Collection Difficulty: ${difficultyLabel} effort to collect and maintain">🛠️ ${difficultyLabel}</span>
                     ${benchmarkBadge}
@@ -380,11 +420,11 @@ function renderRoadmap() {
                             ${roadmapOwnerInput('roadmap-owner', phaseIndex, roadmapState.owners[phaseIndex], 'Phase Owner')}
                     <div class="roadmap-slot" data-roadmap-slot="${phaseIndex}:qualitative">
                         <span class="roadmap-slot-label">Qualitative</span>
-                        ${roadmapState.placements[phaseIndex].qualitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].qualitative, 'qualitative') : '<span class="roadmap-slot-empty">Drop a qualitative metric</span>'}
+                        ${roadmapState.placements[phaseIndex].qualitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].qualitative, 'qualitative') : renderRoadmapEmptySlot('qualitative', hasContextProfile)}
                     </div>
                     <div class="roadmap-slot" data-roadmap-slot="${phaseIndex}:quantitative">
                         <span class="roadmap-slot-label">Quantitative</span>
-                        ${roadmapState.placements[phaseIndex].quantitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].quantitative, 'quantitative') : '<span class="roadmap-slot-empty">Drop a quantitative metric</span>'}
+                        ${roadmapState.placements[phaseIndex].quantitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].quantitative, 'quantitative') : renderRoadmapEmptySlot('quantitative', hasContextProfile)}
                     </div>
                 </section>
             `).join('')}
@@ -412,6 +452,7 @@ function renderRoadmap() {
                         <p>You can update your context and restart the wizard at any time using the button above the ranking.</p>
                         <p>To edit your roadmap, you will drag and drop metrics from the Backlog tab.</p>
                         <p>Keep an eye on the capacity bar—metrics require varying levels of effort, and each phase has a strict budget.</p>
+                        ${renderRoadmapCollectionGateNotice()}
                     ` : `
                         <p>Your shortlist is shown in the order you selected it; no context ranking was performed.</p>
                         <p>To edit your roadmap, drag and drop metrics from the Backlog tab.</p>
@@ -819,20 +860,6 @@ function renderContextRankingCards(rankedMetrics) {
     const hasContextProfile = hasRoadmapContextProfile();
     return rankedMetrics.map((item, index) => {
         const metric = item.metric;
-        const difficulty = String(item.ease || '').toLowerCase();
-        const difficultyLabel = difficulty === 'easy'
-            ? 'Easy'
-            : difficulty === 'moderate'
-                ? 'Med'
-                : difficulty === 'complex' || difficulty === 'hard'
-                    ? 'Hard'
-                    : 'Unknown';
-        const collectionType = String(item.collectionType || '').toLowerCase();
-        const collectionTypeClass = collectionType === 'quantitative'
-            ? 'context-ranking-chip--quantitative'
-            : collectionType === 'qualitative'
-                ? 'context-ranking-chip--qualitative'
-                : 'context-ranking-chip--neutral';
         const scoreChip = (label, points, maximum) =>
             `<span class="context-ranking-chip ${points > 0 ? 'context-ranking-chip--active' : 'context-ranking-chip--muted'}">${label} ${points}/${maximum}</span>`;
         return `
@@ -840,7 +867,7 @@ function renderContextRankingCards(rankedMetrics) {
                 <div class="context-ranking-card-header">
                     <strong class="context-ranking-rank">#${index + 1}</strong>
                     <h3>${escapeContextHtml(metric.name || 'Unnamed metric')}</h3>
-                    ${hasContextProfile ? `<span class="context-ranking-score">${metric.roadmapScore}/100</span>` : ''}
+                    ${hasContextProfile ? `<span class="context-ranking-score">🎯 ${metric.roadmapScore}/100</span>` : ''}
                 </div>
                 ${hasContextProfile ? `
                     <div class="context-ranking-chips">
@@ -851,11 +878,6 @@ function renderContextRankingCards(rankedMetrics) {
                         ${scoreChip('Consensus', item.breakdown.consensus, 10)}
                     </div>
                 ` : ''}
-                <div class="context-ranking-metadata">
-                    <span class="context-ranking-chip context-ranking-chip--neutral">${escapeContextHtml(item.cardsortGroup || 'Unknown group')}</span>
-                    <span class="context-ranking-chip context-ranking-chip--difficulty context-ranking-chip--difficulty-${difficulty || 'unknown'}">🛠️ ${difficultyLabel}</span>
-                    <span class="context-ranking-chip ${collectionTypeClass}">${escapeContextHtml(contextCollectionLabel(item.collectionType))}</span>
-                </div>
             </article>
         `;
     }).join('');

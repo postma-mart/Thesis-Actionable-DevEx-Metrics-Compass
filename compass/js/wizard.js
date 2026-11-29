@@ -517,6 +517,7 @@ function saveCompletedContextProfile() {
 }
 let contextRankingResults = [];
 let contextExcludedResults = [];
+let contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
 
 function contextMetricField(metric, ...keys) {
     for (const key of keys) {
@@ -565,6 +566,37 @@ function isContextAiMetric(metric) {
     return explicitFlag === true ||
         String(explicitFlag).toLowerCase() === 'true' ||
         Boolean(aiTag);
+}
+
+const CONTEXT_PREREQUISITE_GATES = [
+    {
+        field: 'tech_level',
+        answerKey: 'techLevel',
+        label: 'Technical capacity',
+        levels: ['Low', 'Partial', 'High']
+    },
+    {
+        field: 'team_intrusion',
+        answerKey: 'teamIntrusion',
+        label: 'Team participation',
+        levels: ['Passive Only', 'Light Participation', 'Active Collaboration']
+    }
+];
+
+function getContextPrerequisiteFailures(metric, answers) {
+    const catalogMetric = originalData.find(item => String(item.id) === String(metric.id));
+    const prerequisites = catalogMetric?.prerequisites || metric.prerequisites || {};
+
+    return CONTEXT_PREREQUISITE_GATES.flatMap(gate => {
+        const required = prerequisites[gate.field];
+        const selected = answers[gate.answerKey];
+        const requiredLevel = gate.levels.indexOf(required);
+        const selectedLevel = gate.levels.indexOf(selected);
+
+        return requiredLevel >= 0 && selectedLevel >= 0 && requiredLevel > selectedLevel
+            ? [`${gate.label}: requires ${required}, you selected ${selected}`]
+            : [];
+    });
 }
 
 function contextBandwidthScore(bandwidth, ease) {
@@ -644,6 +676,32 @@ function getContextMetricCandidates() {
     );
 }
 
+function getContextGateCollectionStatus(candidates = getContextMetricCandidates()) {
+    return Object.fromEntries(['qualitative', 'quantitative'].map(type => {
+        const typeCandidates = candidates.filter(metric =>
+            String(contextMetricField(
+                metric,
+                'dataCollectionType',
+                'Data Collection Type',
+                'data_collection_type',
+                'type'
+            )).toLowerCase() === type
+        );
+        const survivingCount = typeCandidates.filter(metric =>
+            getContextPrerequisiteFailures(metric, contextProfilingState.answers).length === 0
+        ).length;
+
+        return [
+            type,
+            typeCandidates.length === 0
+                ? 'none'
+                : survivingCount === 0
+                    ? 'gated'
+                    : 'available'
+        ];
+    }));
+}
+
 function rankContextMetrics() {
     const answers = contextProfilingState.answers;
     const parentById = new Map(originalData.map(item => [String(item.id), item]));
@@ -657,6 +715,7 @@ function rankContextMetrics() {
             'data_collection_type',
             'type'
         ))
+        .filter(metric => getContextPrerequisiteFailures(metric, answers).length === 0)
         .filter(metric => answers.trackAi === 'Yes' || !isContextAiMetric(metric))
         .map(metric => scoreContextMetric(metric, answers, parentById))
         .filter(item => item.total > 0)
@@ -689,11 +748,23 @@ function getContextExcludedMetrics() {
                 };
             }
 
-            if (answers.trackAi !== 'Yes' && isContextAiMetric(metric)) {
+            const prerequisiteFailures = getContextPrerequisiteFailures(metric, answers);
+            const aiExcluded = answers.trackAi !== 'Yes' && isContextAiMetric(metric);
+            if (aiExcluded || prerequisiteFailures.length > 0) {
+                const reason = aiExcluded
+                    ? prerequisiteFailures.length > 0
+                        ? 'AI Tools Inactive and Prerequisites Not Met'
+                        : 'AI Tools Inactive'
+                    : 'Prerequisites Not Met';
+                const reasonDetails = [];
+                if (aiExcluded) {
+                    reasonDetails.push('Excluded because AI tracking was opted out in your profile.');
+                }
+                reasonDetails.push(...prerequisiteFailures);
                 return {
                     metric,
-                    reason: 'AI Tools Inactive',
-                    reasonDetail: 'Excluded because AI tracking was opted out in your profile.'
+                    reason,
+                    reasonDetail: reasonDetails.join('; ')
                 };
             }
 
@@ -742,12 +813,21 @@ function contextCollectionLabel(type) {
     }[type] || type || 'Unknown type';
 }
 
+function contextCollectionIcon(type) {
+    return {
+        qualitative: '📋',
+        quantitative: '⚙️',
+        both: '📋⚙️'
+    }[String(type).toLowerCase()] || '';
+}
+
 function startContextProfiling(returnStep = 'role-select-step', shortlistOnly = false) {
     if (!isRoadmapProfilingActive) {
         isRoadmapProfilingActive = true;
         switchToStep(STEP.ROADMAP);
     }
     completedContextProfileAnswers = null;
+    contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
     contextProfilingState = { questionIndex: 0, answers: createContextProfileAnswers(), returnStep, shortlistOnly };
     document.getElementById('context-profiling-question').innerHTML = '';
     showWizardStep('context-profiling-step');
@@ -845,6 +925,7 @@ function randomizeContextProfiling() {
 
 function renderContextRanking() {
     roadmapHasContextRanking = true;
+    contextGateCollectionStatus = getContextGateCollectionStatus();
     const rankedMetrics = rankContextMetrics();
     contextExcludedResults = getContextExcludedMetrics();
     contextRankingResults = rankedMetrics.map(item => ({
@@ -859,6 +940,7 @@ function renderContextRanking() {
 function restartContextProfiling() {
     if (typeof resetRoadmapState === 'function') resetRoadmapState();
     completedContextProfileAnswers = null;
+    contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
     contextProfilingState = {
         questionIndex: 0,
         answers: createContextProfileAnswers(),

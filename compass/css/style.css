@@ -392,13 +392,32 @@ body {
     margin-top: 10px;
 }
 
-.context-ranking-chips span,
-.context-ranking-metadata span {
+.context-ranking-chips > span,
+.context-ranking-metadata > span:not(.collection-type-chip) {
     border: 1px solid #e5e7eb;
     border-radius: 3px;
     font-size: 10px;
     font-weight: 700;
     padding: 3px 5px;
+}
+
+.collection-type-chip {
+    align-items: center;
+    border: 1px solid;
+    border-radius: 3px;
+    display: inline-flex;
+    font-size: 10px;
+    font-weight: 700;
+    gap: 3px;
+    line-height: normal;
+    min-height: 12px;
+    padding: 3px 5px;
+    white-space: nowrap;
+}
+
+.collection-type-chip-icon {
+    font-size: 10px;
+    line-height: 1;
 }
 
 .context-ranking-chip--active {
@@ -438,16 +457,23 @@ body {
     color: #be123c;
 }
 
-.context-ranking-chip--quantitative {
+.collection-type-chip--quantitative {
     background: #f0f9ff;
     border-color: #bae6fd;
     color: #0369a1;
 }
 
-.context-ranking-chip--qualitative {
+.collection-type-chip--qualitative {
     background: #f5f3ff;
     border-color: #ddd6fe;
     color: #6d28d9;
+}
+
+.collection-type-chip--both,
+.collection-type-chip--neutral {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
 }
 
 .option-num {
@@ -4913,6 +4939,21 @@ a {
     text-align: center;
 }
 
+.roadmap-slot-empty--gated {
+    color: #333;
+    font-weight: 600;
+}
+
+.roadmap-gate-notice {
+    background: #e8eafd;
+    border-left: 3px solid #1B1AFF;
+    border-radius: 6px;
+    color: #333;
+    font-size: 12px;
+    margin: 0;
+    padding: 7px 10px;
+}
+
 .roadmap-card {
     background: #fff;
     border: 1px solid #d0d2f8;
@@ -4997,6 +5038,14 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: 5px;
+}
+
+.roadmap-card-metadata > span {
+    align-items: center;
+    box-sizing: border-box;
+    display: inline-flex;
+    line-height: 1;
+    min-height: 22px;
 }
 
 .roadmap-card-warning {
