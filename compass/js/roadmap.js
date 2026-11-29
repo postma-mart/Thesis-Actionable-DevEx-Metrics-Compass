@@ -269,8 +269,9 @@ function renderRoadmapCard(metric, expectedType = null) {
     const difficultyLabel = difficulty.label === 'E' ? 'Easy' : difficulty.label === 'M' ? 'Med' : 'Hard';
     const fitScore = metric.roadmapScore ?? 0;
     const collectionType = String(metric.type || '').toLowerCase();
+    const collectionTypeLabel = contextCollectionLabel(collectionType);
     const backlogTypeBadge = !expectedType && ['qualitative', 'quantitative', 'both'].includes(collectionType)
-        ? `<span class="collection-type-chip collection-type-chip--${collectionType}"><span class="collection-type-chip-icon" aria-hidden="true">${contextCollectionIcon(collectionType)}</span>${contextCollectionLabel(collectionType)}</span>`
+        ? `<span class="collection-type-chip collection-type-chip--${collectionType}" title="Collection type: ${escapeContextHtml(collectionTypeLabel)}" aria-label="Collection type: ${escapeContextHtml(collectionTypeLabel)}"><span class="collection-type-chip-icon" aria-hidden="true">${contextCollectionIcon(collectionType)}</span>${collectionTypeLabel}</span>`
         : '';
     return `
         <article class="roadmap-card" draggable="true" data-roadmap-metric-id="${metric.id}">
@@ -479,7 +480,10 @@ function renderRoadmap() {
             ` : ''}
         </div>
         <div class="roadmap-backlog${roadmapActiveTab === 'backlog' ? '' : ' hidden'}" data-roadmap-tab-panel="backlog">
-            <div class="controls-title">Backlog</div>
+            <div class="controls-title ranking-help-heading">
+                Backlog
+                <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
+            </div>
             <div class="filter-description">Ranked metrics that did not fit the first six slots.</div>
             <div class="roadmap-backlog-filters" aria-label="Backlog filters">
                 <label>Type
@@ -514,7 +518,10 @@ function renderRoadmap() {
             </div>
         </div>
         <div class="roadmap-backlog${roadmapActiveTab === 'ranking' ? '' : ' hidden'}" data-roadmap-tab-panel="ranking">
-            <div class="controls-title">Ranking Results</div>
+            <div class="controls-title ranking-help-heading">
+                Ranking Results
+                <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
+            </div>
             ${hasContextProfile ? `
                 <div class="filter-description">Results of the ranking process.</div>
                 <p class="filter-description">${rankedMetrics.length} eligible metrics ranked against your answers; ${excludedMetrics.length} excluded from recommendations.</p>
@@ -526,7 +533,10 @@ function renderRoadmap() {
         </div>
         ${hasCompletedProfile ? `
             <div class="roadmap-backlog${roadmapActiveTab === 'answers' ? '' : ' hidden'}" data-roadmap-tab-panel="answers">
-                <div class="controls-title">My Answers</div>
+                <div class="controls-title ranking-help-heading">
+                    My Answers
+                    <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
+                </div>
                 <div class="filter-description">Context profile answers used for your ranking.</div>
                 <div class="context-ranking-list">
                     ${renderContextProfileAnswers()}
@@ -858,24 +868,33 @@ function renderRoadmapImplementationMetric(metric) {
 
 function renderContextRankingCards(rankedMetrics) {
     const hasContextProfile = hasRoadmapContextProfile();
+    const answers = completedContextProfileAnswers || contextProfilingState.answers;
+    const bandwidthLabel = BANDWIDTH_TIERS.find(tier => tier.key === answers.bandwidth)?.label ||
+        answers.bandwidth ||
+        'Unknown';
     return rankedMetrics.map((item, index) => {
         const metric = item.metric;
-        const scoreChip = (label, points, maximum) =>
-            `<span class="context-ranking-chip ${points > 0 ? 'context-ranking-chip--active' : 'context-ranking-chip--muted'}">${label} ${points}/${maximum}</span>`;
+        const scoreChip = (label, points, maximum, explanation) => {
+            const accessibleExplanation = escapeContextHtml(explanation);
+            return `<span class="context-ranking-chip ${points > 0 ? 'context-ranking-chip--active' : 'context-ranking-chip--muted'}" title="${accessibleExplanation}" aria-label="${accessibleExplanation}">${label} ${points}/${maximum}</span>`;
+        };
+        const totalScoreExplanation = 'Sum of the five components, out of 100.';
+        const accessibleTotalScoreExplanation = escapeContextHtml(totalScoreExplanation);
+        const mentions = Number(metric.value) || 0;
         return `
             <article class="context-ranking-card" data-ranking-metric-id="${escapeContextHtml(metric.id)}" tabindex="0" role="button" aria-label="View details for ${escapeContextHtml(metric.name || 'Unnamed metric')}">
                 <div class="context-ranking-card-header">
                     <strong class="context-ranking-rank">#${index + 1}</strong>
                     <h3>${escapeContextHtml(metric.name || 'Unnamed metric')}</h3>
-                    ${hasContextProfile ? `<span class="context-ranking-score">🎯 ${metric.roadmapScore}/100</span>` : ''}
+                    ${hasContextProfile ? `<span class="context-ranking-score" title="${accessibleTotalScoreExplanation}" aria-label="${accessibleTotalScoreExplanation}">🎯 ${metric.roadmapScore}/100</span>` : ''}
                 </div>
                 ${hasContextProfile ? `
                     <div class="context-ranking-chips">
-                        ${scoreChip('Goal', item.breakdown.goal, 35)}
-                        ${scoreChip('Friction', item.breakdown.friction, 30)}
-                        ${scoreChip('Type', item.breakdown.type, 15)}
-                        ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10)}
-                        ${scoreChip('Consensus', item.breakdown.consensus, 10)}
+                        ${scoreChip('Goal', item.breakdown.goal, 35, `35 points if the metric's outcome goal matches your North Star goal. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
+                        ${scoreChip('Friction', item.breakdown.friction, 30, `30 points if the metric's category matches your primary friction area. All or nothing. Your friction area: ${answers.friction || 'Unknown'}. This metric: ${item.cardsortGroup || 'Unknown'}.`)}
+                        ${scoreChip('Type', item.breakdown.type, 15, `15 points if the metric's collection type matches your preference. Awarded in full if you chose Both, or if the metric covers both. Your preference: ${answers.collectionPreference || 'Unknown'}. This metric: ${contextCollectionLabel(item.collectionType)}.`)}
+                        ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your available bandwidth. Minimal bandwidth favours Easy metrics; Dedicated favours Complex ones. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
+                        ${scoreChip('Consensus', item.breakdown.consensus, 10, `Up to 10 points based on how widely this metric is used across the companies and frameworks in the catalog, capped at 30 mentions. This metric: ${mentions} mentions.`)}
                     </div>
                 ` : ''}
             </article>

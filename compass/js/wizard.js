@@ -653,6 +653,7 @@ function scoreContextMetric(metric, answers, parentById) {
 
     return {
         metric,
+        outcomeGoal,
         cardsortGroup,
         ease,
         collectionType,
@@ -931,6 +932,7 @@ function renderContextRanking() {
     contextRankingResults = rankedMetrics.map(item => ({
         metric: { ...item.metric, roadmapScore: item.total },
         breakdown: item.breakdown,
+        outcomeGoal: item.outcomeGoal,
         cardsortGroup: item.cardsortGroup,
         ease: item.ease,
         collectionType: item.collectionType
@@ -1008,6 +1010,28 @@ document.getElementById('closeChangelogBtn').addEventListener('click', closeChan
 
 changelogOverlay.addEventListener('click', (e) => {
     if (e.target === changelogOverlay) closeChangelog();
+});
+
+// ─── Ranking help overlay ─────────────────────────────────────────────────────
+
+const rankingHelpOverlay = document.getElementById('rankingHelpOverlay');
+
+function openRankingHelp() {
+    rankingHelpOverlay.style.display = 'flex';
+}
+
+function closeRankingHelp() {
+    rankingHelpOverlay.style.display = 'none';
+}
+
+document.addEventListener('click', event => {
+    if (event.target.closest('[data-ranking-help-open]')) openRankingHelp();
+});
+
+document.getElementById('closeRankingHelpBtn').addEventListener('click', closeRankingHelp);
+
+rankingHelpOverlay.addEventListener('click', event => {
+    if (event.target === rankingHelpOverlay) closeRankingHelp();
 });
 
 // ─── Start from an existing selection: my own company (inline sidepanel step) ─

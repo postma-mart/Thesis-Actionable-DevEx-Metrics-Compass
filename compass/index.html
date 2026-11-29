@@ -1005,6 +1005,36 @@
         </div>
     </div>
 
+    <!-- Ranking help overlay -->
+    <div class="overlay" id="rankingHelpOverlay" style="display: none;">
+        <div class="overlay-content ranking-help-overlay-content" role="dialog" aria-modal="true" aria-labelledby="ranking-help-title">
+            <button class="close-button" id="closeRankingHelpBtn">&times;</button>
+            <div class="overlay-screen">
+                <h2 id="ranking-help-title">How metrics are ranked</h2>
+                <p>Two filters run before scoring:</p>
+                <ul>
+                    <li>Metrics requiring more technical capacity or more team participation than your profile allows are excluded.</li>
+                    <li>AI-related metrics are excluded if you chose not to track AI tools.</li>
+                </ul>
+                <p>Excluded metrics are listed with their reason. Remaining metrics are scored out of 100:</p>
+                <table>
+                    <thead>
+                        <tr><th>Component</th><th>Max</th><th>How it is awarded</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Goal</td><td>35</td><td>All or nothing — the metric's outcome goal matches your North Star goal</td></tr>
+                        <tr><td>Friction</td><td>30</td><td>All or nothing — the metric's category matches your friction area</td></tr>
+                        <tr><td>Type</td><td>15</td><td>All or nothing — the collection type matches your preference, or either side covers both</td></tr>
+                        <tr><td>Bandwidth</td><td>0–10</td><td>Graded — how well the metric's setup effort fits your available monthly time</td></tr>
+                        <tr><td>Consensus</td><td>0–10</td><td>Graded — how widely the metric is used across the companies and frameworks in the catalog</td></tr>
+                    </tbody>
+                </table>
+                <p>Equal scores are broken by how widely the metric is used, then alphabetically. Metrics scoring zero are excluded as a poor fit for your profile.</p>
+                <p>The highest-ranked metrics fill your roadmap; the rest go to your backlog.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- About overlay -->
     <div class="overlay" id="aboutOverlay" style="display: none;">
         <div class="overlay-content about-overlay-content">

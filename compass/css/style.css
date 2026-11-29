@@ -775,6 +775,12 @@ body {
     text-align: left;
 }
 
+.ranking-help-heading {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+}
+
 #metrics-count {
     display: inline-block;
     border: 2px solid #1B1AFF;
@@ -2102,6 +2108,22 @@ a {
     text-align: left;
     align-items: flex-start;
     justify-content: flex-start;
+}
+
+.ranking-help-overlay-content {
+    max-width: 1000px;
+}
+
+.ranking-help-overlay-content table {
+    align-self: center;
+    margin: 8px 0 16px;
+    max-width: 100%;
+    width: auto;
+}
+
+.ranking-help-overlay-content th,
+.ranking-help-overlay-content td {
+    padding: 8px 12px;
 }
 
 .changelog-overlay-content h2 {
