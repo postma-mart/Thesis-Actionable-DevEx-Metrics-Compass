@@ -211,7 +211,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -252,8 +252,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly, from an automated benchmark run",
@@ -293,7 +293,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -333,8 +333,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -373,7 +373,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "High",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -414,7 +414,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly, reported as a rolling 4-week average",
@@ -454,7 +454,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -495,8 +495,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -537,7 +537,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -576,7 +576,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -616,8 +616,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -658,7 +658,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -697,7 +697,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -737,8 +737,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Active Collaboration"
         },
         "implementation": {
             "cadence": "Monthly, or once per sprint",
@@ -777,8 +777,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -817,7 +817,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -857,8 +857,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "High",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Quarterly, measured per initiative",
@@ -899,7 +899,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly for relational surveys, or continuously after support interactions",
@@ -939,7 +939,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -980,8 +980,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -1022,7 +1022,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -1061,7 +1061,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -1102,8 +1102,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -1144,7 +1144,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -1183,8 +1183,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Active Collaboration"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -1224,8 +1224,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -1265,7 +1265,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly (or end of milestone)",
@@ -1303,8 +1303,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Active Collaboration"
         },
         "implementation": {
             "cadence": "Annually",
@@ -1343,7 +1343,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -1384,7 +1384,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -1423,8 +1423,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly, in the same week each quarter",
@@ -1464,7 +1464,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "Low",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -1505,7 +1505,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -1545,8 +1545,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "At 30, 60 and 90 days after each new hire's start date",
@@ -1586,7 +1586,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -1627,7 +1627,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Per occurrence, reviewed monthly",
@@ -1667,7 +1667,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -1749,8 +1749,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "High",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -1830,7 +1830,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "Low",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -1870,7 +1870,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Low",
+            "tech_level": "Partial",
             "team_intrusion": "Active Collaboration"
         },
         "implementation": {
@@ -1910,7 +1910,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -1951,8 +1951,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Per pull request, with a weekly trend review",
@@ -1993,7 +1993,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -2033,7 +2033,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -2075,7 +2075,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -2114,7 +2114,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -2153,7 +2153,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -2194,7 +2194,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly, supported by an annual value stream mapping session",
@@ -2232,8 +2232,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Per hire, reviewed quarterly",
@@ -2272,7 +2272,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -2311,8 +2311,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "High",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Quarterly, per service",
@@ -2351,8 +2351,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly, per service",
@@ -2391,8 +2391,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -2431,7 +2431,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "Low",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -2471,7 +2471,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -2510,7 +2510,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -2549,7 +2549,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -2588,7 +2588,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -2627,7 +2627,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -2666,8 +2666,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -2745,8 +2745,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -2785,7 +2785,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "Low",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -2825,7 +2825,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Annually",
@@ -2862,7 +2862,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -2943,7 +2943,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -2982,7 +2982,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3019,8 +3019,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -3059,7 +3059,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -3097,8 +3097,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Partial",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -3137,7 +3137,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "Low",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -3177,8 +3177,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -3216,7 +3216,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3255,8 +3255,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -3334,7 +3334,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3373,8 +3373,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Per sprint or per two-week period",
@@ -3413,8 +3413,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -3452,7 +3452,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3491,8 +3491,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Per pull request, with a weekly trend review",
@@ -3532,7 +3532,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -3571,7 +3571,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3610,8 +3610,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -3649,8 +3649,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -3689,7 +3689,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3728,8 +3728,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -3768,7 +3768,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -3806,7 +3806,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3846,8 +3846,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly, reviewed monthly with the team",
@@ -3888,7 +3888,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -3926,7 +3926,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -3966,8 +3966,8 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4006,7 +4006,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -4045,7 +4045,7 @@
         "outcome_goals": "Product Excellence",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -4085,8 +4085,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -4125,7 +4125,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -4164,7 +4164,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -4204,8 +4204,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4244,7 +4244,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4282,7 +4282,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -4321,7 +4321,7 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
+            "tech_level": "Low",
             "team_intrusion": "Light Participation"
         },
         "implementation": {
@@ -4361,7 +4361,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4400,7 +4400,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -4440,7 +4440,7 @@
         "ease_of_collection": "Moderate",
         "prerequisites": {
             "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4479,8 +4479,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -4518,8 +4518,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Partial",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "At deploy time, reviewed monthly",
@@ -4598,8 +4598,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4637,8 +4637,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Low",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Quarterly",
@@ -4716,7 +4716,7 @@
         "ease_of_collection": "Easy",
         "prerequisites": {
             "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -4754,8 +4754,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
-            "team_intrusion": "Passive Only"
+            "tech_level": "Partial",
+            "team_intrusion": "Light Participation"
         },
         "implementation": {
             "cadence": "Annually",
@@ -4792,8 +4792,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Complex",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "High",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4831,8 +4831,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
@@ -4870,7 +4870,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Low",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -4910,8 +4910,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Easy",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "Low",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Weekly",
@@ -4950,8 +4950,8 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "Low",
-            "team_intrusion": "Active Collaboration"
+            "tech_level": "Partial",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Per iteration",
@@ -4989,7 +4989,7 @@
         "outcome_goals": "Organizational Effectiveness",
         "ease_of_collection": "Moderate",
         "prerequisites": {
-            "tech_level": "High",
+            "tech_level": "Partial",
             "team_intrusion": "Passive Only"
         },
         "implementation": {
@@ -5028,8 +5028,8 @@
         "outcome_goals": "Developer Experience",
         "ease_of_collection": "Hard",
         "prerequisites": {
-            "tech_level": "Partial",
-            "team_intrusion": "Light Participation"
+            "tech_level": "High",
+            "team_intrusion": "Passive Only"
         },
         "implementation": {
             "cadence": "Monthly",
