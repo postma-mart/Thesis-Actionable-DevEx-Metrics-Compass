@@ -80,11 +80,15 @@ const urlParams = new URLSearchParams(window.location.search);
 const sharedUrlWithoutRole = urlParams.toString() && !urlParams.has('role');
 if ((savedRole || hasShortlist) && !sharedUrlWithoutRole) {
     myOverlay.style.display = 'none';
-    modeChosen = true;
     currentRole = (savedRole && ROLE_CONFIG[savedRole]) ? savedRole : ROLE.PRACTITIONER;
     showRoleBadge();
     applyRoleFilterLayout(currentRole);
-    hideExploreStartView();
+    if (currentRole === ROLE.NEWCOMER) {
+        modeChosen = false;
+    } else {
+        modeChosen = true;
+        hideExploreStartView();
+    }
 }
 
 function dismissOverlay() {
@@ -124,6 +128,9 @@ function showExploreStartView() {
     const c  = document.getElementById('container');
     const cf = document.getElementById('clear-filters-chart');
     const leftContainer = document.querySelector('.left-container');
+    const stepBar = document.getElementById('step-bar');
+    if (stepBar) stepBar.style.display = '';
+    document.querySelectorAll('.step-btn').forEach(button => button.classList.remove('step-btn--active'));
     if (entryPanel)     entryPanel.style.display     = '';
     if (filtersSection) filtersSection.style.display = 'none';
     if (goCompareBtn)   goCompareBtn.style.display   = 'none';
@@ -138,6 +145,27 @@ function showExploreStartView() {
     hideRoleBadge();
     showWizardStep('role-select-step');
     clearAllFilters();
+    if (typeof updateStepBar === 'function') updateStepBar();
+}
+
+function showContextProfilingScreen() {
+    const entryPanel = document.getElementById('explore-entry-panel');
+    const filtersSection = document.getElementById('explore-filters-section');
+    const leftContainer = document.querySelector('.left-container');
+    const nextStepBar = document.querySelector('.next-step-bar');
+    if (entryPanel) entryPanel.style.display = '';
+    if (filtersSection) filtersSection.style.display = 'none';
+    if (leftContainer) leftContainer.classList.add('chart-blurred');
+    if (nextStepBar) nextStepBar.style.display = 'none';
+    const stepBar = document.getElementById('step-bar');
+    if (stepBar) stepBar.style.display = '';
+    document.querySelectorAll('.step-btn').forEach(button => button.classList.remove('step-btn--active'));
+    const hint = document.getElementById('step-hint');
+    const count = document.getElementById('step-metric-count');
+    const separator = document.getElementById('step-sep-count');
+    if (hint) hint.textContent = 'Profile your context to begin the journey.';
+    if (count) count.textContent = '';
+    if (separator) separator.style.display = 'none';
 }
 
 function hideExploreStartView() {
@@ -146,6 +174,8 @@ function hideExploreStartView() {
     const goCompareBtn  = document.getElementById('btn-go-compare');
     const nextStepBar   = document.querySelector('.next-step-bar');
     const leftContainer = document.querySelector('.left-container');
+    const stepBar = document.getElementById('step-bar');
+    if (stepBar) stepBar.style.display = '';
     if (entryPanel)     entryPanel.style.display     = 'none';
     if (filtersSection) filtersSection.style.display = '';
     if (goCompareBtn)   goCompareBtn.style.display   = '';
@@ -196,13 +226,11 @@ const QUESTION_STEP_ID = {
     focus:             'q-focus-step'
 };
 
-// Several question steps are shared across roles at different positions (e.g.
-// dataType is Newcomer's question 1 of 2, Practitioner's question 4 of 4, and
-// Researcher's question 1 of 3) — so label + back-target are computed fresh
-// from the active sequence every time a question is shown, rather than hardcoded.
+// Shared Practitioner/Researcher questions can appear at different positions,
+// so labels and back-targets are computed from the active sequence.
 function updateQuestionStepChrome(key) {
     const cfg = ROLE_CONFIG[currentRole];
-    const sequence = currentRole === ROLE.NEWCOMER ? cfg.sequence : cfg.quickSequence;
+    const sequence = cfg.quickSequence;
     const idx = sequence.indexOf(key);
     const prefix = 'Question';
 
@@ -214,7 +242,7 @@ function updateQuestionStepChrome(key) {
         const prevKey = sequence[idx - 1];
         backBtn.dataset.targetStep = prevKey
             ? QUESTION_STEP_ID[prevKey]
-            : (currentRole === ROLE.NEWCOMER ? 'newcomer-choice-step' : 'start-choice-step');
+            : 'start-choice-step';
     }
 }
 
@@ -250,20 +278,22 @@ function resetWizardAnswers() {
 }
 resetWizardAnswers();
 
-// Called once the active sequence (Newcomer's full sequence, or the Practitioner/
-// Researcher "quick questions" sequence) is exhausted, or immediately for the
-// Practitioner/Researcher "browse the full catalogue" / "answer a few questions" choices.
+// Called once a Practitioner/Researcher quick-question sequence is exhausted, or
+// immediately for their "browse the full catalogue" choice.
 function finishWizard() {
     logEvent(TELEMETRY.WIZARD_COMPLETED, { role: currentRole, answers: Object.assign({}, wizardAnswers) });
     modeChosen = true;
     hideExploreStartView();
     applyRoleFilterLayout(currentRole);
     filterData();
+    if (currentRole !== ROLE.NEWCOMER && typeof restoreShortlistFromUrl === 'function') {
+        restoreShortlistFromUrl();
+    }
 }
 
-// ─── Step 0: role selection ───────────────────────────────────────────────────
+// ─── Entry role selection ────────────────────────────────────────────────────
 
-// Reads a role's description straight off its Step 0 card, so start-choice-step's
+// Reads a role's description straight off its card, so start-choice-step's
 // reminder text can't drift out of sync with what the user actually saw/picked.
 function getRoleCardDescription(role) {
     const btn = document.querySelector(`.role-select-btn[data-role="${role}"]`);
@@ -285,24 +315,15 @@ document.querySelectorAll('.role-select-btn').forEach(btn => {
         logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole });
         showRoleBadge();
         if (currentRole === ROLE.NEWCOMER) {
-            // Newcomers aren't asked about measurement maturity — assume "Getting
-            // started" automatically (see hiddenFilters in ROLE_CONFIG).
-            wizardAnswers.easeOfCollection = 'Easy';
-            applySpecificFilter('easeOfCollection', 'Easy', 'easeOfCollection');
-            filterData();
-            showWizardStep('newcomer-choice-step');
+            startContextProfiling();
         } else {
+            if (typeof updateStepBar === 'function') updateStepBar();
             showStartChoiceStep();
         }
     });
 });
 
-document.getElementById('direct-context-profile-btn').addEventListener('click', () => {
-    logEvent(TELEMETRY.WIZARD_STARTED, { action: 'contextProfiling', entry: 'role-selection' });
-    startContextProfiling('role-select-step');
-});
-
-// Escape hatch from Step 0: skip straight to the full catalogue, no questions asked.
+// Escape hatch from role selection: skip straight to the full catalogue.
 document.getElementById('skip-wizard-link').addEventListener('click', () => {
     currentRole = ROLE.PRACTITIONER;
     resetWizardAnswers();
@@ -310,20 +331,6 @@ document.getElementById('skip-wizard-link').addEventListener('click', () => {
     showRoleBadge();
     clearAllFilters();
     finishWizard();
-});
-
-// ─── Step 1 (Newcomer only): how to get started ────────────────────────────
-
-document.querySelectorAll('.newcomer-choice-btn').forEach(btn => {
-    btn.addEventListener('click', function () {
-        const action = this.dataset.action;
-        logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole, action });
-        if (action === 'contextProfiling') {
-            startContextProfiling('newcomer-choice-step');
-        } else if (action === 'additive') {
-            goToWizardQuestion(ROLE_CONFIG[ROLE.NEWCOMER].sequence[0]);
-        }
-    });
 });
 
 // ─── Step 1 (Practitioner/Researcher only): how to get started ──────────────
@@ -335,13 +342,9 @@ document.querySelectorAll('.start-choice-btn').forEach(btn => {
         if (action === 'browse') {
             clearAllFilters();
             finishWizard();
-        } else if (action === 'contextProfiling') {
-            startContextProfiling();
         } else if (action === 'additive') {
-            // "Answer a few questions" leads with a couple of quick questions (each
-            // answer live-filters, same as any other filter change). Starts from
-            // the full catalogue and narrows down as questions are answered —
-            // not a blank canvas — matching how the Newcomer wizard already works.
+            // "Answer a few questions" applies each answer as a live filter and
+            // starts from the full catalogue.
             clearAllFilters();
             goToWizardQuestion(ROLE_CONFIG[currentRole].quickSequence[0]);
         } else if (action === 'benchmark') {
@@ -367,7 +370,7 @@ document.querySelectorAll('.wizard-option-btn').forEach(btn => {
         filterData();
 
         const cfg = ROLE_CONFIG[currentRole];
-        const sequence = cfg.sequence || cfg.quickSequence || [];
+        const sequence = cfg.quickSequence || [];
         const nextKey = sequence[sequence.indexOf(key) + 1];
         if (nextKey) {
             goToWizardQuestion(nextKey);
@@ -498,13 +501,9 @@ function createContextProfileAnswers() {
     };
 }
 
-let contextProfilingState = {
-    questionIndex: 0,
-    answers: createContextProfileAnswers(),
-    returnStep: 'start-choice-step',
-    shortlistOnly: false
-};
+let contextProfilingState = { questionIndex: 0, answers: createContextProfileAnswers() };
 let completedContextProfileAnswers = null;
+let contextProfilingStarted = false;
 
 function saveCompletedContextProfile() {
     completedContextProfileAnswers = Object.fromEntries(
@@ -513,7 +512,7 @@ function saveCompletedContextProfile() {
             Array.isArray(value) ? [...value] : value
         ])
     );
-    if (typeof updateBenchmarkContextButton === 'function') updateBenchmarkContextButton();
+    if (typeof updateBenchmarkContextAction === 'function') updateBenchmarkContextAction();
 }
 let contextRankingResults = [];
 let contextExcludedResults = [];
@@ -554,20 +553,6 @@ function getContextCardsortGroup(metric, parentById) {
         : '';
 }
 
-function isContextAiMetric(metric) {
-    const explicitFlag = contextMetricField(metric, 'aiMetric', 'AI Metric', 'ai_metric');
-    const aiTag = contextMetricField(
-        metric,
-        'ai_specific_category',
-        'aiSpecificCategory',
-        'AI Category'
-    );
-
-    return explicitFlag === true ||
-        String(explicitFlag).toLowerCase() === 'true' ||
-        Boolean(aiTag);
-}
-
 const CONTEXT_PREREQUISITE_GATES = [
     {
         field: 'tech_level',
@@ -597,6 +582,12 @@ function getContextPrerequisiteFailures(metric, answers) {
             ? [`${gate.label}: requires ${required}, you selected ${selected}`]
             : [];
     });
+}
+
+function getExploreContextGateFailures(metric) {
+    if (currentRole !== ROLE.NEWCOMER || !hasCompletedContextProfile()) return [];
+    const answers = completedContextProfileAnswers || contextProfilingState.answers;
+    return getContextPrerequisiteFailures(metric, answers);
 }
 
 function contextBandwidthScore(bandwidth, ease) {
@@ -663,8 +654,7 @@ function scoreContextMetric(metric, answers, parentById) {
 }
 
 function getContextMetricCandidates() {
-    const source = contextProfilingState.shortlistOnly ? clickedMetrics : originalData;
-    return source.filter(metric =>
+    return originalData.filter(metric =>
         Boolean(contextMetricField(
             metric,
             'dataCollectionType',
@@ -717,7 +707,6 @@ function rankContextMetrics() {
             'type'
         ))
         .filter(metric => getContextPrerequisiteFailures(metric, answers).length === 0)
-        .filter(metric => answers.trackAi === 'Yes' || !isContextAiMetric(metric))
         .map(metric => scoreContextMetric(metric, answers, parentById))
         .filter(item => item.total > 0)
         .sort((left, right) =>
@@ -750,22 +739,11 @@ function getContextExcludedMetrics() {
             }
 
             const prerequisiteFailures = getContextPrerequisiteFailures(metric, answers);
-            const aiExcluded = answers.trackAi !== 'Yes' && isContextAiMetric(metric);
-            if (aiExcluded || prerequisiteFailures.length > 0) {
-                const reason = aiExcluded
-                    ? prerequisiteFailures.length > 0
-                        ? 'AI Tools Inactive and Prerequisites Not Met'
-                        : 'AI Tools Inactive'
-                    : 'Prerequisites Not Met';
-                const reasonDetails = [];
-                if (aiExcluded) {
-                    reasonDetails.push('Excluded because AI tracking was opted out in your profile.');
-                }
-                reasonDetails.push(...prerequisiteFailures);
+            if (prerequisiteFailures.length > 0) {
                 return {
                     metric,
-                    reason,
-                    reasonDetail: reasonDetails.join('; ')
+                    reason: 'Prerequisites Not Met',
+                    reasonDetail: prerequisiteFailures.join('; ')
                 };
             }
 
@@ -822,14 +800,24 @@ function contextCollectionIcon(type) {
     }[String(type).toLowerCase()] || '';
 }
 
-function startContextProfiling(returnStep = 'role-select-step', shortlistOnly = false) {
-    if (!isRoadmapProfilingActive) {
-        isRoadmapProfilingActive = true;
-        switchToStep(STEP.ROADMAP);
+function startContextProfiling() {
+    if (currentRole !== ROLE.NEWCOMER) return;
+    contextProfilingStarted = true;
+    if (typeof resetRoadmapState === 'function') resetRoadmapState();
+    if (typeof clearShortlistDependentSavedComparisons === 'function') {
+        clearShortlistDependentSavedComparisons();
     }
     completedContextProfileAnswers = null;
+    contextRankingResults = [];
+    contextExcludedResults = [];
     contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
-    contextProfilingState = { questionIndex: 0, answers: createContextProfileAnswers(), returnStep, shortlistOnly };
+    contextProfilingState = { questionIndex: 0, answers: createContextProfileAnswers() };
+    showContextGateExcludedMetrics = false;
+    if (typeof updateStepBar === 'function') updateStepBar();
+    if (currentStep !== STEP.EXPLORE) {
+        switchToStep(STEP.EXPLORE, { allowProfilingReturn: true });
+    }
+    showContextProfilingScreen();
     document.getElementById('context-profiling-question').innerHTML = '';
     showWizardStep('context-profiling-step');
     renderContextProfilingQuestion();
@@ -882,9 +870,7 @@ function nextContextProfilingQuestion() {
     if (!answer) return;
 
     if (contextProfilingState.questionIndex === CONTEXT_PROFILE_QUESTIONS.length - 1) {
-        saveCompletedContextProfile();
-        renderContextRanking();
-        unlockRoadmapFromRanking();
+        completeContextProfiling();
         return;
     }
 
@@ -894,17 +880,8 @@ function nextContextProfilingQuestion() {
 
 function previousContextProfilingQuestion() {
     if (contextProfilingState.questionIndex === 0) {
-        if (contextProfilingState.returnStep === STEP.NEXTSTEPS) {
-            isRoadmapProfilingActive = false;
-            switchToStep(STEP.NEXTSTEPS);
-        } else {
-            if (isRoadmapProfilingActive) {
-                isRoadmapProfilingActive = false;
-                switchToStep(STEP.EXPLORE);
-                showExploreStartView();
-            }
-            showWizardStep(contextProfilingState.returnStep);
-        }
+        showContextProfilingScreen();
+        showWizardStep('role-select-step');
         return;
     }
 
@@ -912,20 +889,19 @@ function previousContextProfilingQuestion() {
     renderContextProfilingQuestion();
 }
 
-function randomizeContextProfiling() {
-    contextProfilingState.answers = Object.fromEntries(
-        CONTEXT_PROFILE_QUESTIONS.map(question => {
-            const option = question.options[Math.floor(Math.random() * question.options.length)];
-            return [question.key, typeof option === 'string' ? option : option.value];
-        })
-    );
+function completeContextProfiling() {
     saveCompletedContextProfile();
+    contextProfilingStarted = false;
     renderContextRanking();
-    unlockRoadmapFromRanking();
+    showContextGateExcludedMetrics = false;
+    if (typeof restoreShortlistFromUrl === 'function') restoreShortlistFromUrl();
+    modeChosen = true;
+    applyRoleFilterLayout(currentRole);
+    hideExploreStartView();
+    switchToStep(STEP.EXPLORE);
 }
 
 function renderContextRanking() {
-    roadmapHasContextRanking = true;
     contextGateCollectionStatus = getContextGateCollectionStatus();
     const rankedMetrics = rankContextMetrics();
     contextExcludedResults = getContextExcludedMetrics();
@@ -940,22 +916,17 @@ function renderContextRanking() {
 }
 
 function restartContextProfiling() {
-    if (typeof resetRoadmapState === 'function') resetRoadmapState();
     completedContextProfileAnswers = null;
+    contextRankingResults = [];
+    contextExcludedResults = [];
     contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
-    contextProfilingState = {
-        questionIndex: 0,
-        answers: createContextProfileAnswers(),
-        returnStep: 'role-select-step'
-    };
-    switchToStep(STEP.EXPLORE);
-    showExploreStartView();
-    showWizardStep('role-select-step');
+    currentRole = ROLE.NEWCOMER;
+    showRoleBadge();
+    startContextProfiling();
 }
 
 document.getElementById('context-profiling-next-btn').addEventListener('click', nextContextProfilingQuestion);
 document.getElementById('context-profiling-back-btn').addEventListener('click', previousContextProfilingQuestion);
-document.getElementById('context-profiling-randomize-btn').addEventListener('click', randomizeContextProfiling);
 
 // ─── Go-back links (shared across role/start-choice/question/company-list steps) ─
 

@@ -11,16 +11,13 @@ const ROADMAP_BUDGETS = Object.freeze(
 );
 let roadmapState = null;
 let roadmapUnlocked = false;
-let roadmapHasContextRanking = false;
 let roadmapDragDropHandled = false;
 let roadmapBacklogFilters = { type: 'all', score: 'all', difficulty: 'all' };
 let roadmapActiveTab = 'backlog';
 let isRoadmapIntroActive = false;
-let isRoadmapProfilingActive = false;
-
-function hasRoadmapContextProfile() {
-    return roadmapHasContextRanking && hasCompletedContextProfile();
-}
+let roadmapEmptyReturnStep = STEP.EXPLORE;
+let roadmapEmptyReturnToProfile = false;
+let roadmapEmptyReturnWizardStep = 'context-profiling-step';
 
 function addRoadmapOwner(value) {
     const owner = String(value || '').trim();
@@ -139,9 +136,9 @@ function renderRoadmapCollectionGateNotice() {
     return `<div class="roadmap-gate-notice" role="status">${escapeContextHtml(message)}</div>`;
 }
 
-function renderRoadmapEmptySlot(type, hasContextProfile) {
+function renderRoadmapEmptySlot(type) {
     const label = type === 'qualitative' ? 'qualitative' : 'quantitative';
-    if (hasContextProfile && contextGateCollectionStatus[type] === 'gated') {
+    if (contextGateCollectionStatus[type] === 'gated') {
         return `<span class="roadmap-slot-empty roadmap-slot-empty--gated">No ${label} metrics meet your selected technical-capacity and team-participation limits.</span>`;
     }
     return `<span class="roadmap-slot-empty">Drop a ${label} metric</span>`;
@@ -162,11 +159,8 @@ function roadmapCanFit(metric, phaseIndex, placements = roadmapState.placements)
 }
 
 function reconcileRoadmapShortlist() {
-    const activeMetrics = roadmapState
-        ? roadmapState.shortlistMode
-            ? [...roadmapState.placements.flatMap(Object.values).filter(Boolean), ...roadmapState.backlog]
-            : roadmapState.placements.flatMap(Object.values).filter(Boolean)
-        : [];
+    if (!roadmapState) return;
+    const activeMetrics = [...roadmapState.placements.flatMap(Object.values).filter(Boolean), ...roadmapState.backlog];
     clickedMetrics = activeMetrics.map(metric => ({ ...metric, collectionStatus: 'planning' }));
     saveClickedMetricsToLocalStorage();
     if (typeof updateStepBar === 'function') updateStepBar();
@@ -176,29 +170,42 @@ function reconcileRoadmapShortlist() {
 function resetRoadmapState() {
     roadmapState = null;
     roadmapUnlocked = false;
-    roadmapHasContextRanking = false;
-    isRoadmapProfilingActive = false;
+    roadmapBacklogFilters = { type: 'all', score: 'all', difficulty: 'all' };
     roadmapActiveTab = 'backlog';
     isRoadmapIntroActive = false;
-    reconcileRoadmapShortlist();
+    clickedMetrics = [];
+    saveClickedMetricsToLocalStorage();
+    if (typeof updateStepBar === 'function') updateStepBar();
+}
+
+function invalidateRoadmapConfirmation() {
+    if (currentStep === STEP.ROADMAP || !roadmapUnlocked) return;
+    roadmapUnlocked = false;
+    if (typeof updateStepBar === 'function') updateStepBar();
 }
 
 function initializeRoadmap() {
-    const ranked = Array.isArray(contextRankingResults) ? contextRankingResults.map(item => item.metric) : [];
+    const rankedById = new Map(
+        [...contextRankingResults, ...contextExcludedResults]
+            .map(item => [String(item.metric.id), item.metric])
+    );
+    const ranked = clickedMetrics.map(metric => {
+        const rankingResult = rankedById.get(String(metric.id));
+        return rankingResult
+            ? { ...metric, ...rankingResult, collectionStatus: metric.collectionStatus }
+            : { ...metric };
+    }).sort(roadmapRankCompare);
     const placements = ROADMAP_PHASES.map(() => ({ qualitative: null, quantitative: null }));
     const remaining = [...ranked];
-    const shortlistMode = Boolean(contextProfilingState.shortlistOnly);
+    const budget = roadmapBudget();
+    roadmapState = { budget };
 
     ROADMAP_PHASES.forEach((phase, phaseIndex) => {
         ['qualitative', 'quantitative'].forEach(type => {
             let candidateIndex = remaining.findIndex(metric =>
                 roadmapType(metric) === type &&
-                (shortlistMode || roadmapCanFit(metric, phaseIndex, placements.map(slots => Object.values(slots))))
+                roadmapCanFit(metric, phaseIndex, placements.map(slots => Object.values(slots)))
             );
-            if (candidateIndex < 0 && shortlistMode) {
-                candidateIndex = remaining.findIndex(metric => !roadmapType(metric));
-                if (candidateIndex < 0) candidateIndex = remaining.length ? 0 : -1;
-            }
             if (candidateIndex >= 0) {
                 placements[phaseIndex][type] = remaining.splice(candidateIndex, 1)[0];
             }
@@ -206,59 +213,35 @@ function initializeRoadmap() {
     });
 
     roadmapState = {
-        budget: roadmapBudget(),
+        budget,
         owners: ['', '', ''],
         metricOwners: {},
         provenance: Object.fromEntries(
             placements.flatMap(Object.values).filter(Boolean).map(metric => [metric.id, 'suggested'])
         ),
         placements,
-        backlog: remaining,
-        shortlistMode
+        backlog: remaining
     };
     reconcileRoadmapShortlist();
     renderRoadmap();
 }
 
-function setShortlistRankingResults(metrics) {
-    roadmapHasContextRanking = false;
-    contextExcludedResults = [];
-    const parentById = new Map(originalData.map(item => [String(item.id), item]));
-    contextRankingResults = metrics.map((metric, index) => ({
-        metric: { ...metric, roadmapScore: metric.roadmapScore ?? metric.value ?? 0 },
-        breakdown: { goal: 0, friction: 0, type: 0, bandwidth: 0, consensus: 0 },
-        cardsortGroup: getContextCardsortGroup(metric, parentById),
-        ease: metric.ease_of_collection || '',
-        collectionType: metric.type || '',
-        shortlistRank: index + 1
-    }));
-}
-
 function startRoadmapFromShortlist() {
-    if (!clickedMetrics.length) return;
-    const shortlist = [...clickedMetrics];
-    if (shortlist.length > 6) {
-        isRoadmapProfilingActive = true;
-        roadmapUnlocked = true;
-        switchToStep(STEP.ROADMAP);
-        startContextProfiling(STEP.NEXTSTEPS, true);
-        return;
-    }
+    if (currentRole !== ROLE.NEWCOMER ||
+        currentStep !== STEP.NEXTSTEPS ||
+        !hasCompletedContextProfile() ||
+        clickedMetrics.length === 0) return;
 
-    setShortlistRankingResults(shortlist);
-    contextProfilingState = {
-        questionIndex: CONTEXT_PROFILE_QUESTIONS.length - 1,
-        answers: {},
-        returnStep: 'nextsteps',
-        shortlistOnly: true
-    };
-    unlockRoadmapFromRanking();
+    roadmapUnlocked = true;
+    roadmapActiveTab = 'ranking';
+    isRoadmapIntroActive = true;
+    initializeRoadmap();
+    switchToStep(STEP.ROADMAP);
 }
 
 function renderRoadmapCard(metric, expectedType = null) {
     const difficulty = roadmapDifficulty(metric);
     const provenance = roadmapState.provenance[metric.id] === 'manual' ? 'Manually Added' : 'Suggested';
-    const hasContextProfile = hasRoadmapContextProfile();
     const benchmark = Array.isArray(window.mockCohortData) && window.mockCohortData.length > 0 &&
         typeof window.calculateBenchmark === 'function'
         ? calculateBenchmark(contextProfilingState.answers, metric.id, window.mockCohortData)
@@ -267,7 +250,8 @@ function renderRoadmapCard(metric, expectedType = null) {
         ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}%</span>`
         : '';
     const difficultyLabel = difficulty.label === 'E' ? 'Easy' : difficulty.label === 'M' ? 'Med' : 'Hard';
-    const fitScore = metric.roadmapScore ?? 0;
+    const hasRankedScore = Number.isFinite(metric.roadmapScore);
+    const fitScore = metric.roadmapScore;
     const collectionType = String(metric.type || '').toLowerCase();
     const collectionTypeLabel = contextCollectionLabel(collectionType);
     const backlogTypeBadge = !expectedType && ['qualitative', 'quantitative', 'both'].includes(collectionType)
@@ -278,7 +262,7 @@ function renderRoadmapCard(metric, expectedType = null) {
             <div class="roadmap-card-heading">
                 <strong class="roadmap-card-name">${escapeContextHtml(metric.name || 'Unnamed metric')}</strong>
                 <div class="roadmap-card-metadata">
-                    ${hasContextProfile ? `<span class="roadmap-card-score" title="Recommendation Fit: ${fitScore}/100 match based on your profile">🎯 ${fitScore}</span>` : ''}
+                    ${hasRankedScore ? `<span class="roadmap-card-score" title="Recommendation Fit: ${fitScore}/100 match based on your profile">🎯 ${fitScore}</span>` : ''}
                     <span class="roadmap-card-badge roadmap-card-badge--${difficulty.label.toLowerCase()}" title="Collection Difficulty: ${difficultyLabel} effort to collect and maintain">🛠️ ${difficultyLabel}</span>
                     ${benchmarkBadge}
                     <span class="roadmap-card-time" title="Estimated Setup Time: ${difficulty.estimate} hours">⏱️ ${difficulty.estimate}h</span>
@@ -390,12 +374,40 @@ function moveRoadmapToBacklog(metricId) {
 function renderRoadmap() {
     const view = document.getElementById('roadmap-view');
     const panel = document.getElementById('roadmap-panel');
-    if (!view || !panel || !roadmapState) return;
-    const hasContextProfile = hasRoadmapContextProfile();
-    const hasCompletedProfile = hasCompletedContextProfile();
+    if (!view || !panel) return;
+    if (currentRole !== ROLE.NEWCOMER || !roadmapUnlocked || !roadmapState) {
+        const message = currentRole === ROLE.NEWCOMER
+            ? 'Complete Steps 1 to 3 and confirm a nonempty shortlist before building your roadmap.'
+            : 'The roadmap is part of the Newcomer journey. Steps 1 to 3 cover exploring, comparing, and reviewing metrics.';
+        const returnLabel = roadmapEmptyReturnToProfile
+            ? roadmapEmptyReturnWizardStep === 'role-select-step' ? 'Back to role selection' : 'Back to profiling'
+            : {
+                [STEP.EXPLORE]: 'Back to Explore Metrics',
+                [STEP.COMPARE]: 'Back to Compare Metrics',
+                [STEP.NEXTSTEPS]: 'Back to Review'
+            }[roadmapEmptyReturnStep] || 'Back to Explore Metrics';
+        view.innerHTML = `
+            <section class="roadmap-not-yet">
+                <h1>Your roadmap comes next</h1>
+                <p>${message}</p>
+                <button class="next-step-btn next-step-btn--secondary" id="roadmap-not-yet-back" type="button">${returnLabel}</button>
+            </section>
+        `;
+        view.querySelector('#roadmap-not-yet-back').addEventListener('click', () => {
+            const returnStep = roadmapEmptyReturnStep;
+            const returnToProfile = roadmapEmptyReturnToProfile;
+            const returnWizardStep = roadmapEmptyReturnWizardStep;
+            switchToStep(returnStep, { allowProfilingReturn: returnToProfile });
+            if (returnToProfile) {
+                showContextProfilingScreen();
+                showWizardStep(returnWizardStep);
+            }
+        });
+        return;
+    }
     view.innerHTML = `
         <div class="roadmap-actions" aria-label="Roadmap actions">
-            <span class="roadmap-highlight">${hasContextProfile ? 'Wizard-generated plan' : 'Manual plan'}</span>
+            <span class="roadmap-highlight">Wizard-generated plan</span>
             <div class="roadmap-action-buttons">
                 <button class="next-step-btn next-step-btn--secondary roadmap-action-btn" id="roadmap-reset-btn" type="button">🔄 Reset Roadmap</button>
                 <button class="next-step-btn next-step-btn--secondary roadmap-action-btn" id="roadmap-restart-ranking" type="button">📝 Restart Wizard</button>
@@ -406,9 +418,7 @@ function renderRoadmap() {
             <div>
                 <p class="roadmap-kicker">DevEx Improvement Initiative</p>
                 <h1>90-Day Roadmap</h1>
-                <p class="roadmap-subtitle">${hasContextProfile
-                    ? 'Balance the highest-ranked qualitative and quantitative metrics across three phases.'
-                    : 'Organize your shortlisted metrics across three phases.'}</p>
+                <p class="roadmap-subtitle">Balance shortlisted qualitative and quantitative metrics across three phases.</p>
             </div>
         </div>
         <div class="roadmap-phases">
@@ -416,16 +426,16 @@ function renderRoadmap() {
                 <section class="roadmap-phase">
                     <header class="roadmap-phase-header">
                         <div><h2>${phase.label}</h2><span>${phase.days}</span></div>
-                        ${hasContextProfile ? `<strong>${roadmapState.budget} hours/month</strong>` : ''}
+                        <strong>${roadmapState.budget} hours/month</strong>
                     </header>
                             ${roadmapOwnerInput('roadmap-owner', phaseIndex, roadmapState.owners[phaseIndex], 'Phase Owner')}
                     <div class="roadmap-slot" data-roadmap-slot="${phaseIndex}:qualitative">
                         <span class="roadmap-slot-label">Qualitative</span>
-                        ${roadmapState.placements[phaseIndex].qualitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].qualitative, 'qualitative') : renderRoadmapEmptySlot('qualitative', hasContextProfile)}
+                        ${roadmapState.placements[phaseIndex].qualitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].qualitative, 'qualitative') : renderRoadmapEmptySlot('qualitative')}
                     </div>
                     <div class="roadmap-slot" data-roadmap-slot="${phaseIndex}:quantitative">
                         <span class="roadmap-slot-label">Quantitative</span>
-                        ${roadmapState.placements[phaseIndex].quantitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].quantitative, 'quantitative') : renderRoadmapEmptySlot('quantitative', hasContextProfile)}
+                        ${roadmapState.placements[phaseIndex].quantitative ? renderRoadmapCard(roadmapState.placements[phaseIndex].quantitative, 'quantitative') : renderRoadmapEmptySlot('quantitative')}
                     </div>
                 </section>
             `).join('')}
@@ -446,20 +456,15 @@ function renderRoadmap() {
         view.insertAdjacentHTML('beforeend', `
             <div class="roadmap-intro-backdrop" aria-hidden="true"></div>
             <section class="roadmap-intro-dialog overlay-content" role="dialog" aria-modal="true" aria-labelledby="roadmap-intro-title">
-                <h2 id="roadmap-intro-title">${hasContextProfile ? 'Your suggested roadmap is ready' : 'Your shortlist plan is ready'}</h2>
+                <h2 id="roadmap-intro-title">Your suggested roadmap is ready</h2>
                 <div class="roadmap-intro-copy">
-                    ${hasContextProfile ? `
-                        <p>On the right, you see the results of your context ranking.</p>
-                        <p>You can update your context and restart the wizard at any time using the button above the ranking.</p>
-                        <p>To edit your roadmap, you will drag and drop metrics from the Backlog tab.</p>
-                        <p>Keep an eye on the capacity bar—metrics require varying levels of effort, and each phase has a strict budget.</p>
-                        ${renderRoadmapCollectionGateNotice()}
-                    ` : `
-                        <p>Your shortlist is shown in the order you selected it; no context ranking was performed.</p>
-                        <p>To edit your roadmap, drag and drop metrics from the Backlog tab.</p>
-                    `}
+                    <p>On the right, you see the results of your context ranking.</p>
+                    <p>You can update your context and restart the wizard at any time using the button above the ranking.</p>
+                    <p>To edit your roadmap, you will drag and drop shortlisted metrics from the Backlog tab.</p>
+                    <p>Keep an eye on the capacity bar—metrics require varying levels of effort, and each phase has a strict budget.</p>
+                    ${renderRoadmapCollectionGateNotice()}
                 </div>
-                <button class="overlay-action-button" id="reveal-roadmap-btn" type="button">${hasContextProfile ? 'Reveal Suggested Roadmap' : 'Reveal Shortlist Plan'}</button>
+                <button class="overlay-action-button" id="reveal-roadmap-btn" type="button">Reveal Suggested Roadmap</button>
             </section>
         `);
         view.querySelector('#reveal-roadmap-btn').addEventListener('click', revealSuggestedRoadmap);
@@ -468,23 +473,20 @@ function renderRoadmap() {
     const filteredBacklog = roadmapState.backlog.filter(roadmapBacklogMatches);
     const rankedMetrics = Array.isArray(contextRankingResults) ? contextRankingResults : [];
     const excludedMetrics = Array.isArray(contextExcludedResults) ? contextExcludedResults : [];
-    if (!hasCompletedProfile && roadmapActiveTab === 'answers') roadmapActiveTab = 'backlog';
     panel.innerHTML = `
         <div class="welcome-provenance-tabs" role="tablist" aria-label="Roadmap metric lists">
             <span class="welcome-provenance-tab${roadmapActiveTab === 'backlog' ? ' active' : ''}" data-roadmap-tab="backlog" role="tab" tabindex="0" aria-selected="${roadmapActiveTab === 'backlog'}">Backlog</span>
             <span class="welcome-provenance-sep">&bull;</span>
             <span class="welcome-provenance-tab${roadmapActiveTab === 'ranking' ? ' active' : ''}" data-roadmap-tab="ranking" role="tab" tabindex="0" aria-selected="${roadmapActiveTab === 'ranking'}">Ranking Results</span>
-            ${hasCompletedProfile ? `
-                <span class="welcome-provenance-sep">&bull;</span>
-                <span class="welcome-provenance-tab${roadmapActiveTab === 'answers' ? ' active' : ''}" data-roadmap-tab="answers" role="tab" tabindex="0" aria-selected="${roadmapActiveTab === 'answers'}">My Answers</span>
-            ` : ''}
+            <span class="welcome-provenance-sep">&bull;</span>
+            <span class="welcome-provenance-tab${roadmapActiveTab === 'answers' ? ' active' : ''}" data-roadmap-tab="answers" role="tab" tabindex="0" aria-selected="${roadmapActiveTab === 'answers'}">My Answers</span>
         </div>
         <div class="roadmap-backlog${roadmapActiveTab === 'backlog' ? '' : ' hidden'}" data-roadmap-tab-panel="backlog">
             <div class="controls-title ranking-help-heading">
                 Backlog
                 <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
             </div>
-            <div class="filter-description">Ranked metrics that did not fit the first six slots.</div>
+            <div class="filter-description">Shortlisted metrics that did not fit the roadmap's first six slots.</div>
             <div class="roadmap-backlog-filters" aria-label="Backlog filters">
                 <label>Type
                     <select data-roadmap-filter="type">
@@ -522,27 +524,23 @@ function renderRoadmap() {
                 Ranking Results
                 <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
             </div>
-            ${hasContextProfile ? `
-                <div class="filter-description">Results of the ranking process.</div>
-                <p class="filter-description">${rankedMetrics.length} eligible metrics ranked against your answers; ${excludedMetrics.length} excluded from recommendations.</p>
-            ` : '<p class="filter-description">Not ranked — showing your shortlist in the order you selected it.</p>'}
+            <div class="filter-description">Results of the ranking process.</div>
+            <p class="filter-description">${rankedMetrics.length} eligible metrics ranked against your answers; ${excludedMetrics.length} excluded from recommendations.</p>
             <div class="context-ranking-list">
                 ${renderContextRankingCards(rankedMetrics)}
                 ${renderExcludedContextRankingCards(excludedMetrics, rankedMetrics.length)}
             </div>
         </div>
-        ${hasCompletedProfile ? `
-            <div class="roadmap-backlog${roadmapActiveTab === 'answers' ? '' : ' hidden'}" data-roadmap-tab-panel="answers">
-                <div class="controls-title ranking-help-heading">
-                    My Answers
-                    <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
-                </div>
-                <div class="filter-description">Context profile answers used for your ranking.</div>
-                <div class="context-ranking-list">
-                    ${renderContextProfileAnswers()}
-                </div>
+        <div class="roadmap-backlog${roadmapActiveTab === 'answers' ? '' : ' hidden'}" data-roadmap-tab-panel="answers">
+            <div class="controls-title ranking-help-heading">
+                My Answers
+                <button type="button" data-ranking-help-open aria-label="How the ranking works" title="How the ranking works">ℹ️</button>
             </div>
-        ` : ''}
+            <div class="filter-description">Context profile answers used for your ranking.</div>
+            <div class="context-ranking-list">
+                ${renderContextProfileAnswers()}
+            </div>
+        </div>
     `;
     panel.querySelectorAll('[data-roadmap-tab]').forEach(tab => {
         tab.addEventListener('click', () => {
@@ -626,29 +624,6 @@ function renderRoadmap() {
     view.querySelector('#roadmap-reset-btn').addEventListener('click', initializeRoadmap);
     view.querySelector('#roadmap-restart-ranking').addEventListener('click', restartContextProfiling);
     view.querySelector('#roadmap-pdf-btn').addEventListener('click', downloadRoadmapPdf);
-}
-
-function renderRoadmapUnavailable() {
-    const view = document.getElementById('roadmap-view');
-    const panel = document.getElementById('roadmap-panel');
-    if (!view || !panel) return;
-    view.innerHTML = '';
-    panel.innerHTML = `
-        <section class="roadmap-unavailable" role="status">
-            <h2>Roadmap not ready yet</h2>
-            <p>Select metrics in Explore Metrics and add them to your shortlist, or complete the context ranking wizard first.</p>
-            <div class="roadmap-unavailable-actions">
-                <button class="next-step-btn next-step-btn--primary" id="roadmap-unavailable-explore" type="button">Explore metrics</button>
-                <button class="next-step-btn next-step-btn--secondary" id="roadmap-unavailable-profile" type="button">Profile my context</button>
-            </div>
-        </section>
-    `;
-    panel.querySelector('#roadmap-unavailable-explore').addEventListener('click', () => switchToStep(STEP.EXPLORE));
-    panel.querySelector('#roadmap-unavailable-profile').addEventListener('click', () => {
-        switchToStep(STEP.EXPLORE);
-        showExploreStartView();
-        startContextProfiling('role-select-step');
-    });
 }
 
 async function downloadRoadmapPdf() {
@@ -867,7 +842,6 @@ function renderRoadmapImplementationMetric(metric) {
 }
 
 function renderContextRankingCards(rankedMetrics) {
-    const hasContextProfile = hasRoadmapContextProfile();
     const answers = completedContextProfileAnswers || contextProfilingState.answers;
     const bandwidthLabel = BANDWIDTH_TIERS.find(tier => tier.key === answers.bandwidth)?.label ||
         answers.bandwidth ||
@@ -886,17 +860,15 @@ function renderContextRankingCards(rankedMetrics) {
                 <div class="context-ranking-card-header">
                     <strong class="context-ranking-rank">#${index + 1}</strong>
                     <h3>${escapeContextHtml(metric.name || 'Unnamed metric')}</h3>
-                    ${hasContextProfile ? `<span class="context-ranking-score" title="${accessibleTotalScoreExplanation}" aria-label="${accessibleTotalScoreExplanation}">🎯 ${metric.roadmapScore}/100</span>` : ''}
+                    <span class="context-ranking-score" title="${accessibleTotalScoreExplanation}" aria-label="${accessibleTotalScoreExplanation}">🎯 ${metric.roadmapScore}/100</span>
                 </div>
-                ${hasContextProfile ? `
-                    <div class="context-ranking-chips">
-                        ${scoreChip('Goal', item.breakdown.goal, 35, `35 points if the metric's outcome goal matches your North Star goal. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
-                        ${scoreChip('Friction', item.breakdown.friction, 30, `30 points if the metric's category matches your primary friction area. All or nothing. Your friction area: ${answers.friction || 'Unknown'}. This metric: ${item.cardsortGroup || 'Unknown'}.`)}
-                        ${scoreChip('Type', item.breakdown.type, 15, `15 points if the metric's collection type matches your preference. Awarded in full if you chose Both, or if the metric covers both. Your preference: ${answers.collectionPreference || 'Unknown'}. This metric: ${contextCollectionLabel(item.collectionType)}.`)}
-                        ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your available bandwidth. Minimal bandwidth favours Easy metrics; Dedicated favours Complex ones. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
-                        ${scoreChip('Consensus', item.breakdown.consensus, 10, `Up to 10 points based on how widely this metric is used across the companies and frameworks in the catalog, capped at 30 mentions. This metric: ${mentions} mentions.`)}
-                    </div>
-                ` : ''}
+                <div class="context-ranking-chips">
+                    ${scoreChip('Goal', item.breakdown.goal, 35, `35 points if the metric's outcome goal matches your North Star goal. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
+                    ${scoreChip('Friction', item.breakdown.friction, 30, `30 points if the metric's category matches your primary friction area. All or nothing. Your friction area: ${answers.friction || 'Unknown'}. This metric: ${item.cardsortGroup || 'Unknown'}.`)}
+                    ${scoreChip('Type', item.breakdown.type, 15, `15 points if the metric's collection type matches your preference. Awarded in full if you chose Both, or if the metric covers both. Your preference: ${answers.collectionPreference || 'Unknown'}. This metric: ${contextCollectionLabel(item.collectionType)}.`)}
+                    ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your available bandwidth. Minimal bandwidth favours Easy metrics; Dedicated favours Complex ones. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
+                    ${scoreChip('Consensus', item.breakdown.consensus, 10, `Up to 10 points based on how widely this metric is used across the companies and frameworks in the catalog, capped at 30 mentions. This metric: ${mentions} mentions.`)}
+                </div>
             </article>
         `;
     }).join('');
@@ -922,7 +894,6 @@ function renderExcludedContextRankingCards(excludedMetrics, rankedCount) {
 }
 
 function renderRoadmapStatistics() {
-    const hasContextProfile = hasRoadmapContextProfile();
     const slotted = roadmapState.placements.flatMap(Object.values).filter(Boolean);
     const used = slotted.reduce((total, metric) => total + roadmapDifficulty(metric).estimate, 0);
     const total = roadmapState.budget * ROADMAP_PHASES.length;
@@ -944,7 +915,7 @@ function renderRoadmapStatistics() {
             }
         });
     });
-    if (hasContextProfile && overflow) warnings.push(`Roadmap capacity exceeded by ${used - total}h. Consider moving metrics to another phase or reducing the scope.`);
+    if (overflow) warnings.push(`Roadmap capacity exceeded by ${used - total}h. Consider moving metrics to another phase or reducing the scope.`);
     const scaleMax = Math.max(total, used);
     let consumed = 0;
     const capacitySegments = slotted.map(metric => {
@@ -965,7 +936,7 @@ function renderRoadmapStatistics() {
         : '';
     return `
         ${warnings.length ? `<div class="roadmap-alerts" role="status">${warnings.map(warning => `<div class="roadmap-alert" role="alert">${warning}</div>`).join('')}</div>` : ''}
-        ${hasContextProfile ? `<div class="roadmap-stat roadmap-stat--capacity"><div class="roadmap-stat-label"><strong>Capacity Used</strong><span>${used}h / ${total}h</span></div><div class="roadmap-capacity-bar" role="img" aria-label="Roadmap capacity used: ${used} hours of ${total} hours"><div class="roadmap-capacity-bar-track">${capacitySegments}</div>${budgetMarker}</div></div>` : ''}
+        <div class="roadmap-stat roadmap-stat--capacity"><div class="roadmap-stat-label"><strong>Capacity Used</strong><span>${used}h / ${total}h</span></div><div class="roadmap-capacity-bar" role="img" aria-label="Roadmap capacity used: ${used} hours of ${total} hours"><div class="roadmap-capacity-bar-track">${capacitySegments}</div>${budgetMarker}</div></div>
         <div class="roadmap-statistics-bottom">
             <div class="roadmap-stat"><strong>Metric Balance</strong><span>${qualitative} Qualitative / ${quantitative} Quantitative</span></div>
             <div class="roadmap-stat"><strong>Difficulty</strong><span>${difficulties.Easy} Easy · ${difficulties.Medium} Medium · ${difficulties.Hard} Hard</span></div>
@@ -984,16 +955,6 @@ function roadmapBacklogMatches(metric) {
     return (type === 'all' || roadmapType(metric) === type) &&
         (difficulty === 'all' || String(metric.ease_of_collection || '').toLowerCase() === difficulty) &&
         scoreMatches;
-}
-
-function unlockRoadmapFromRanking() {
-    isRoadmapProfilingActive = false;
-    roadmapUnlocked = true;
-    roadmapActiveTab = 'ranking';
-    isRoadmapIntroActive = true;
-    document.querySelectorAll('.roadmap-step-control').forEach(el => { el.hidden = false; });
-    initializeRoadmap();
-    switchToStep(STEP.ROADMAP);
 }
 
 function revealSuggestedRoadmap() {

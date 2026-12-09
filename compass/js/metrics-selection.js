@@ -1,5 +1,16 @@
 // ─── Metrics shortlist ───────────────────────────────────────────────────────
 
+let sharedShortlistNoticeTimeout = null;
+
+function showSharedShortlistNotice() {
+    const notice = document.getElementById('shared-shortlist-notice');
+    if (!notice) return;
+    notice.textContent = 'Shared shortlist loaded.';
+    notice.hidden = false;
+    clearTimeout(sharedShortlistNoticeTimeout);
+    sharedShortlistNoticeTimeout = setTimeout(() => { notice.hidden = true; }, 6000);
+}
+
 function addClickedMetric(metric, status, source) {
     const existingIndex = clickedMetrics.findIndex(m => m.id === metric.id);
     if (existingIndex >= 0) {
@@ -11,6 +22,7 @@ function addClickedMetric(metric, status, source) {
         saveClickedMetricsToLocalStorage();
         logEvent(TELEMETRY.METRIC_ADDED, { metricId: metric.id, metricName: metric.name, status, source: source || 'manual', shortlistCount: clickedMetrics.length, currentStep });
     }
+    if (typeof invalidateRoadmapConfirmation === 'function') invalidateRoadmapConfirmation();
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.COMPARE   && typeof renderDiffView       === 'function') renderDiffView();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
@@ -21,6 +33,7 @@ function removeClickedMetric(metricId) {
     clickedMetrics = clickedMetrics.filter(m => m.id !== metricId);
     saveClickedMetricsToLocalStorage();
     logEvent(TELEMETRY.METRIC_REMOVED, { metricId, shortlistCount: clickedMetrics.length, currentStep });
+    if (typeof invalidateRoadmapConfirmation === 'function') invalidateRoadmapConfirmation();
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.COMPARE   && typeof renderDiffView       === 'function') renderDiffView();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
@@ -32,11 +45,8 @@ function clearAllClickedMetrics() {
     clickedMetrics = [];
     saveClickedMetricsToLocalStorage();
     logEvent(TELEMETRY.SHORTLIST_CLEARED, { previousCount: prevCount, currentStep });
-    if (typeof savedComparisons !== 'undefined') {
-        savedComparisons.length = 0;
-        if (typeof saveSavedComparisonsToLocalStorage === 'function') saveSavedComparisonsToLocalStorage();
-        if (typeof updateSaveButton === 'function') updateSaveButton();
-    }
+    if (typeof invalidateRoadmapConfirmation === 'function') invalidateRoadmapConfirmation();
+    if (typeof clearShortlistDependentSavedComparisons === 'function') clearShortlistDependentSavedComparisons();
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
     if (typeof syncShortlistOptionVisibility === 'function') syncShortlistOptionVisibility();
@@ -66,10 +76,11 @@ function loadClickedMetricsFromLocalStorage() {
 // no "replace" option here — to fully replace, use "Clear shortlist" first,
 // then reopen the link (merging into an empty list has the same effect).
 function restoreShortlistFromUrl() {
+    if (originalData.length === 0) return false;
     const params = new URLSearchParams(window.location.search);
     const currentRaw = params.get('shortlist_current');
     const plannedRaw = params.get('shortlist_planned');
-    if (!currentRaw && !plannedRaw) return;
+    if (!currentRaw && !plannedRaw) return false;
 
     function parseIds(raw) {
         return (raw || '').split(',').map(s => parseInt(s, 10)).filter(Number.isInteger);
@@ -84,19 +95,28 @@ function restoreShortlistFromUrl() {
         })
         .filter(Boolean);
 
+    let restored = false;
     if (candidates.length > 0) {
-        if (clickedMetrics.length === 0) {
+        const alreadyRestored = candidates.every(({ metric, status }) =>
+            clickedMetrics.some(item => item.id === metric.id && item.collectionStatus === status)
+        );
+        if (alreadyRestored) {
+            restored = true;
+        } else if (clickedMetrics.length === 0) {
             candidates.forEach(({ metric, status }) => addClickedMetric(metric, status, 'shared_url'));
+            restored = true;
         } else {
             const proceed = confirm(`Add ${candidates.length} shared metric${candidates.length !== 1 ? 's' : ''} to your current shortlist (${clickedMetrics.length} metric${clickedMetrics.length !== 1 ? 's' : ''})?\n\nTo use only the shared shortlist, click Cancel, then "Clear shortlist" and reopen this link.`);
-            if (proceed) candidates.forEach(({ metric, status }) => addClickedMetric(metric, status, 'shared_url'));
+            if (proceed) {
+                candidates.forEach(({ metric, status }) => addClickedMetric(metric, status, 'shared_url'));
+                restored = true;
+            }
         }
     }
 
-    // Either way, the shared link has now been acted on (imported or declined)
-    // — drop shortlist_current/shortlist_planned from the URL so refreshing
-    // the page doesn't re-prompt or re-import the same metrics again.
-    if (typeof syncStateToUrl === 'function') syncStateToUrl({ preserveShortlist: false });
+    if (restored) showSharedShortlistNotice();
+
+    return restored;
 }
 
 // ─── Event listeners ──────────────────────────────────────────────────────────

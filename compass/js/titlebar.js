@@ -10,43 +10,30 @@ function bumpPill(el) {
     el.classList.add('shortlist-pill--bump');
 }
 
-function updateRoadmapProfilingTransition() {
-    const transition = document.getElementById('roadmap-profiling-transition');
-    if (!transition) return;
-    const title = transition.querySelector('h2');
-    const body = transition.querySelector('p');
-    const shortlistCount = clickedMetrics.length;
-    const hasShortlist = shortlistCount > 0;
-    if (title) {
-        title.textContent = hasShortlist
-            ? 'Building your roadmap from your shortlist...'
-            : 'Building your roadmap from the metric catalogue...';
-    }
-    if (body) {
-        body.textContent = hasShortlist
-            ? `The roadmap has limited room for metrics, so we'll rank your ${shortlistCount} shortlisted metric${shortlistCount === 1 ? '' : 's'} against your goals, friction and available time. Answer a few short questions to get started. Anything that doesn't make the roadmap stays in your backlog, and we'll flag any that don't fit your constraints.`
-            : "Answer a few short questions and we'll rank the catalogue against your goals, friction and available time, then fill the roadmap with the best fits. Everything else stays in your backlog, and we'll flag what doesn't suit your constraints.";
-    }
-}
+function switchToStep(step, { allowProfilingReturn = false } = {}) {
+    const profileIncomplete = currentRole === ROLE.NEWCOMER &&
+        typeof hasCompletedContextProfile === 'function' &&
+        !hasCompletedContextProfile();
+    if (profileIncomplete && step !== STEP.ROADMAP && !allowProfilingReturn) return;
 
-function switchToStep(step) {
-    if (step === STEP.ROADMAP && !roadmapUnlocked && !isRoadmapProfilingActive &&
-        (clickedMetrics.length > 0 || contextRankingResults.length > 0)) {
-        if (clickedMetrics.length > 0 && typeof startRoadmapFromShortlist === 'function') {
-            startRoadmapFromShortlist();
-        } else if (typeof initializeRoadmap === 'function') {
-            roadmapUnlocked = true;
-            initializeRoadmap();
-            switchToStep(STEP.ROADMAP);
-        }
-        return;
-    }
     const prevStep = currentStep;
+    if (step === STEP.ROADMAP && prevStep !== STEP.ROADMAP) {
+        roadmapEmptyReturnStep = prevStep;
+        roadmapEmptyReturnToProfile = profileIncomplete;
+        roadmapEmptyReturnWizardStep = typeof currentWizardStepId === 'string'
+            ? currentWizardStepId
+            : 'context-profiling-step';
+    }
     if (step === STEP.COMPARE &&
         typeof resetCompareToEmpty === 'function') {
         resetCompareToEmpty();
     }
     currentStep = step;
+    if (step === STEP.COMPARE &&
+        currentRole === ROLE.NEWCOMER &&
+        typeof applyBenchmarkContext === 'function') {
+        applyBenchmarkContext();
+    }
     logEvent(TELEMETRY.STEP_CHANGE, { from: prevStep, to: step, shortlistCount: clickedMetrics.length });
 
     // Update active state on step buttons
@@ -57,11 +44,8 @@ function switchToStep(step) {
     // Swap the main-container step class (drives CSS panel visibility)
     const mc = document.getElementById('main-container');
     if (mc) {
-        mc.classList.remove('step-explore', 'step-compare', 'step-nextsteps', 'step-roadmap', 'step-roadmap-profiling');
+        mc.classList.remove('step-explore', 'step-compare', 'step-nextsteps', 'step-roadmap');
         mc.classList.add(`step-${step}`);
-        if (step === STEP.ROADMAP && isRoadmapProfilingActive) {
-            mc.classList.add('step-roadmap-profiling');
-        }
     }
 
     // Left panel: show the right visualization
@@ -69,15 +53,10 @@ function switchToStep(step) {
     const diffView     = document.getElementById('diff-view');
     const nextstepsView = document.getElementById('nextsteps-view');
     const roadmapView = document.getElementById('roadmap-view');
-    const roadmapProfilingTransition = document.getElementById('roadmap-profiling-transition');
-
-    const showingRoadmapProfiling = step === STEP.ROADMAP && isRoadmapProfilingActive;
-    if (showingRoadmapProfiling) updateRoadmapProfilingTransition();
-    if (sunburst)     sunburst.style.display     = step === STEP.EXPLORE && !showingRoadmapProfiling ? '' : 'none';
+    if (sunburst)     sunburst.style.display     = step === STEP.EXPLORE ? '' : 'none';
     if (diffView)     diffView.style.display     = step === STEP.COMPARE   ? 'flex' : 'none';
     if (nextstepsView) nextstepsView.style.display = step === STEP.NEXTSTEPS ? 'flex' : 'none';
-    if (roadmapView) roadmapView.style.display = step === STEP.ROADMAP && !showingRoadmapProfiling ? 'flex' : 'none';
-    if (roadmapProfilingTransition) roadmapProfilingTransition.hidden = !showingRoadmapProfiling;
+    if (roadmapView) roadmapView.style.display = step === STEP.ROADMAP ? 'flex' : 'none';
 
     // Hide inline mode picker when leaving Explore step
     const exploreStartView = document.getElementById('explore-start-view');
@@ -105,22 +84,18 @@ function switchToStep(step) {
 
     // Right panel: show the right controls
     const explorePanel   = document.getElementById('explore-right-panel');
-    const exploreEntryPanel = document.getElementById('explore-entry-panel');
-    const exploreFiltersSection = document.getElementById('explore-filters-section');
     const comparePanel   = document.getElementById('compare-panel');
     const nextstepsPanel = document.getElementById('nextsteps-panel');
     const roadmapPanel = document.getElementById('roadmap-panel');
 
-    if (explorePanel)   explorePanel.style.display   = step === STEP.EXPLORE || showingRoadmapProfiling ? '' : 'none';
-    if (exploreEntryPanel && showingRoadmapProfiling) exploreEntryPanel.style.display = '';
-    if (exploreFiltersSection && showingRoadmapProfiling) exploreFiltersSection.style.display = 'none';
+    if (explorePanel)   explorePanel.style.display   = step === STEP.EXPLORE ? '' : 'none';
     if (comparePanel)   comparePanel.style.display   = step === STEP.COMPARE   ? '' : 'none';
     if (nextstepsPanel) nextstepsPanel.style.display = step === STEP.NEXTSTEPS ? '' : 'none';
-    if (roadmapPanel) roadmapPanel.style.display = step === STEP.ROADMAP && !showingRoadmapProfiling ? '' : 'none';
+    if (roadmapPanel) roadmapPanel.style.display = step === STEP.ROADMAP ? '' : 'none';
     if (step === STEP.ROADMAP) {
         document.querySelector('.right-panel-scroll')?.scrollTo(0, 0);
     }
-    if (step === STEP.EXPLORE && !showingRoadmapProfiling) {
+    if (step === STEP.EXPLORE) {
         if (typeof hideExploreStartView === 'function') hideExploreStartView();
     }
 
@@ -133,16 +108,12 @@ function switchToStep(step) {
     if (step === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') {
         renderNextStepsView();
     }
-    if (step === STEP.ROADMAP && !showingRoadmapProfiling) {
-        if (typeof renderRoadmap === 'function' && roadmapState) {
-            renderRoadmap();
-        } else if (typeof renderRoadmapUnavailable === 'function') {
-            renderRoadmapUnavailable();
-        }
+    if (step === STEP.ROADMAP && typeof renderRoadmap === 'function') {
+        renderRoadmap();
     }
 
     // On returning to Explore: restore chart if needed
-    if (step === STEP.EXPLORE && !showingRoadmapProfiling && typeof filterData === 'function') {
+    if (step === STEP.EXPLORE && typeof filterData === 'function') {
         filterData();
     }
 
@@ -159,6 +130,13 @@ function updateStepBar() {
     const capturing   = clickedMetrics.filter(m => m.collectionStatus === 'capturing').length;
     const planned     = clickedMetrics.filter(m => m.collectionStatus === 'planning').length;
     const hasShortlist = capturing > 0 || planned > 0;
+    const roleNotSelected = !currentRole;
+    const profileIncomplete = currentRole === ROLE.NEWCOMER &&
+        typeof hasCompletedContextProfile === 'function' &&
+        !hasCompletedContextProfile();
+    document.querySelectorAll('.step-btn').forEach(button => {
+        button.disabled = roleNotSelected || (profileIncomplete && button.dataset.step !== STEP.ROADMAP);
+    });
 
     // 1 — Metric count (step-specific)
     const countEl  = document.getElementById('step-metric-count');

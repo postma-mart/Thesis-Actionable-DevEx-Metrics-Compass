@@ -78,16 +78,16 @@ let activeFilters = {
 // Current "color by" dimension for the sunburst chart
 let currentColorBy = 'categorization';
 
-// Role picked in Step 0 of the entry wizard; drives which questions get asked
+// Role picked in the entry wizard; drives which questions get asked
 // and which filters are shown by default afterward (see ROLE_CONFIG below).
 const ROLE = { NEWCOMER: 'newcomer', PRACTITIONER: 'practitioner', RESEARCHER: 'researcher' };
 let currentRole = null;
+let showContextGateExcludedMetrics = false;
 
 // Shared creatable owner names used by all roadmap owner fields.
 let uniqueOwners = [];
 
-// Per-role wizard sequence + filter-panel layout.
-// `sequence`      - fixed question order asked right after picking this role (Newcomer only).
+// Per-role quick-question sequence + filter-panel layout.
 // `quickSequence` - question order asked only if Practitioner/Researcher pick "quick questions".
 // `keyFilters`    - filter dims shown by default. Static — unaffected by which
 //                   wizard questions were actually asked/answered this session.
@@ -95,7 +95,6 @@ let uniqueOwners = [];
 // Nothing is ever fully hidden — every dim lands in keyFilters or collapsedFilters.
 const ROLE_CONFIG = {
     [ROLE.NEWCOMER]: {
-        sequence: ['outcomeGoals', 'dataType'],
         keyFilters: ['minMentions', 'outcomeGoals', 'aiMetric', 'dataType'],
         collapsedFilters: ['specificCompany', 'specificFramework', 'companySize', 'easeOfCollection', 'focus']
     },
@@ -111,7 +110,7 @@ const ROLE_CONFIG = {
     }
 };
 
-// Step constants for the 3-step progress bar
+// Step constants for the four-step progress bar
 const STEP = { EXPLORE: 'explore', COMPARE: 'compare', NEXTSTEPS: 'nextsteps', ROADMAP: 'roadmap' };
 let currentStep = STEP.EXPLORE;
 

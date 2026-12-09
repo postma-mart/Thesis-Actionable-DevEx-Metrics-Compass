@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-09 -- Unified the newcomer journey
+
+- Moved context profiling before the four-step journey and removed the newcomer shortcuts to the roadmap.
+- Require a confirmed, nonempty shortlist before generating a roadmap, with profile-based capability gates in Explore.
+- Apply newcomer profile answers to Compare benchmarks automatically, with a reset action after manual filter changes.
+- Keep all four journey steps visible throughout, including the role and profile screens, and let the roadmap be previewed before confirmation.
+- Reset newcomer shortlist state when a new profile starts or on reload, returning to role selection; shared shortlists are restored after profiling and labelled in Explore.
+
+Deleted:
+- the fast track from profiling straight to the roadmap
+- the shortlist bypass and setShortlistRankingResults(), including its
+  fabricated all-zero score breakdown
+- the "Profile my context" role card and the newcomer "Answer a few
+  questions" survey, with its intermediate choice screen
+- the "Randomize & Skip" control
+- roadmapHasContextRanking and contextProfilingState.shortlistOnly
+- the roadmap-embedded profiling transition view and its styles
+
 ## 2026-11-29 -- Context ranking and roadmap improvements
 
 - Added ordered technical-capacity and team-participation gates to context rankings, with explicit exclusions and notices when a collection type is fully gated.

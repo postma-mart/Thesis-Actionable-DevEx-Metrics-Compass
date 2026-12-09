@@ -169,6 +169,7 @@ let benchmarkFilters = {
     bandwidth: '',
     friction: ''
 };
+let benchmarkFiltersChangedByUser = false;
 let compareMode = 'none';
 
 function updateCompareControlVisibility() {
@@ -232,16 +233,23 @@ function hasCompletedContextProfile() {
         });
 }
 
-function updateBenchmarkContextButton() {
-    const button = document.getElementById('benchmark-use-context');
+function getContextBenchmarkFilters() {
+    if (!hasCompletedContextProfile()) return null;
+    const profileAnswers = completedContextProfileAnswers || contextProfilingState.answers;
+    const mapped = mapProfileToCohortFields(profileAnswers);
+    return Object.fromEntries(BENCHMARK_FILTER_KEYS.map(key => {
+        const value = mapped[`cohort_${key}`];
+        return [key, Array.isArray(value) ? value[0] || '' : value || ''];
+    }));
+}
+
+function updateBenchmarkContextAction() {
+    const button = document.getElementById('benchmark-reset-context');
     if (!button) return;
-    const hasProfile = hasCompletedContextProfile();
-    const message = "Complete the 'Profile my context' wizard to use this.";
-    button.classList.toggle('is-disabled', !hasProfile);
-    button.setAttribute('aria-disabled', String(!hasProfile));
-    button.title = hasProfile
-        ? 'Set benchmark filters to your completed context profile.'
-        : message;
+    const contextFilters = currentRole === ROLE.NEWCOMER ? getContextBenchmarkFilters() : null;
+    button.hidden = !contextFilters ||
+        !benchmarkFiltersChangedByUser ||
+        BENCHMARK_FILTER_KEYS.every(key => benchmarkFilters[key] === contextFilters[key]);
 }
 
 function getBenchmarkFilterOptions(key) {
@@ -265,21 +273,16 @@ function getBenchmarkFilterOptions(key) {
 }
 
 function applyBenchmarkContext() {
-    if (!hasCompletedContextProfile()) return;
-    const profileAnswers = completedContextProfileAnswers || contextProfilingState.answers;
-    const mapped = mapProfileToCohortFields(profileAnswers);
-    BENCHMARK_FILTER_KEYS.forEach(key => {
-        const value = mapped[`cohort_${key}`];
-        if (value === undefined) return;
-        benchmarkFilters[key] = Array.isArray(value) ? value[0] || '' : value;
-    });
+    const contextFilters = getContextBenchmarkFilters();
+    if (!contextFilters) return;
+    BENCHMARK_FILTER_KEYS.forEach(key => { benchmarkFilters[key] = contextFilters[key]; });
+    benchmarkFiltersChangedByUser = false;
     activateBenchmarkMode();
     refreshBenchmarkControls();
-    renderDiffView();
 }
 
 function refreshBenchmarkControls() {
-    updateBenchmarkContextButton();
+    updateBenchmarkContextAction();
     BENCHMARK_FILTER_KEYS.forEach(key => {
         const select = document.getElementById(`benchmark-${key}`);
         if (!select) return;
@@ -591,6 +594,7 @@ function getLabelForSide(type, value) {
 
 const SAVED_COMPARISONS_KEY = 'savedComparisonParams';
 let savedComparisonsLoaded = false;
+let clearShortlistComparisonsOnLoad = false;
 
 function saveSavedComparisonsToLocalStorage() {
     const params = savedComparisons.map(({ leftType, leftValue, rightType, rightValue, savedAt }) =>
@@ -599,11 +603,34 @@ function saveSavedComparisonsToLocalStorage() {
     localStorage.setItem(SAVED_COMPARISONS_KEY, JSON.stringify(params));
 }
 
+function clearShortlistDependentSavedComparisons() {
+    if (!savedComparisonsLoaded) {
+        clearShortlistComparisonsOnLoad = true;
+        return;
+    }
+
+    const retained = savedComparisons.filter(comparison =>
+        comparison.leftType !== 'shortlist' && comparison.rightType !== 'shortlist'
+    );
+    if (retained.length === savedComparisons.length) return;
+
+    savedComparisons.splice(0, savedComparisons.length, ...retained);
+    saveSavedComparisonsToLocalStorage();
+    updateSaveButton();
+}
+
 function loadSavedComparisonsFromLocalStorage() {
     if (savedComparisonsLoaded) return;
     savedComparisonsLoaded = true;
     let params;
     try { params = JSON.parse(localStorage.getItem(SAVED_COMPARISONS_KEY) || '[]'); } catch { return; }
+    if (clearShortlistComparisonsOnLoad) {
+        params = params.filter(comparison =>
+            comparison.leftType !== 'shortlist' && comparison.rightType !== 'shortlist'
+        );
+        localStorage.setItem(SAVED_COMPARISONS_KEY, JSON.stringify(params));
+        clearShortlistComparisonsOnLoad = false;
+    }
     params.forEach(({ leftType, leftValue, rightType, rightValue, savedAt }) => {
         if (!leftType || !leftValue || !rightType || !rightValue) return;
         const leftMetrics  = filterMetricsByDimension(leftType,  leftValue);
@@ -939,6 +966,7 @@ function initCompareControls() {
         if (!select) return;
         select.addEventListener('change', () => {
             benchmarkFilters[key] = select.value;
+            benchmarkFiltersChangedByUser = true;
             activateBenchmarkMode();
             renderDiffView();
         });
@@ -947,16 +975,17 @@ function initCompareControls() {
     const clearBenchmarkFilters = document.getElementById('benchmark-clear-filters');
     if (clearBenchmarkFilters) {
         clearBenchmarkFilters.addEventListener('click', () => {
+            benchmarkFiltersChangedByUser = true;
             resetCompareModes();
             renderDiffView();
         });
     }
 
-    const useBenchmarkContext = document.getElementById('benchmark-use-context');
-    if (useBenchmarkContext) {
-        useBenchmarkContext.addEventListener('click', () => {
-            if (useBenchmarkContext.getAttribute('aria-disabled') === 'true') return;
+    const resetBenchmarkContext = document.getElementById('benchmark-reset-context');
+    if (resetBenchmarkContext) {
+        resetBenchmarkContext.addEventListener('click', () => {
             applyBenchmarkContext();
+            renderDiffView();
         });
     }
 

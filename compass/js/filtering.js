@@ -243,12 +243,40 @@ function getMinMentionsThreshold(percentileFilter) {
     return topN > 0 ? allValues[topN - 1] : 0;
 }
 
+function updateContextGateNotice(gatedMetrics) {
+    const notice = document.getElementById('context-gate-notice');
+    const message = document.getElementById('context-gate-notice-message');
+    const toggle = document.getElementById('context-gate-toggle');
+    if (!notice || !message || !toggle) return;
+
+    if (gatedMetrics.length === 0) {
+        notice.hidden = true;
+        return;
+    }
+
+    const reasonCounts = new Map();
+    gatedMetrics.forEach(({ failures }) => {
+        failures.forEach(reason => reasonCounts.set(reason, (reasonCounts.get(reason) || 0) + 1));
+    });
+    const reasons = [...reasonCounts]
+        .map(([reason, count]) => `${reason} (${count})`)
+        .join('; ');
+    const count = gatedMetrics.length;
+    message.textContent = showContextGateExcludedMetrics
+        ? `Showing ${count} metric${count === 1 ? '' : 's'} despite your profile's capability limits: ${reasons}.`
+        : `${count} metric${count === 1 ? '' : 's'} hidden by your profile's capability limits: ${reasons}.`;
+    toggle.textContent = showContextGateExcludedMetrics ? 'Hide excluded metrics' : 'Show them anyway';
+    toggle.setAttribute('aria-expanded', String(showContextGateExcludedMetrics));
+    notice.hidden = false;
+}
+
 // Filter data and redraw chart
 function filterData() {
     const searchTokens = tokenizeKeyword(document.getElementById('keyword-search').value);
     const specificCompany = activeFilters.specificCompany;
     const specificFramework = activeFilters.specificFramework;
     const minMentions = getMinMentionsThreshold(activeFilters.minMentions);
+    const gatedMetrics = [];
 
     const actualMatchingMetrics = originalData.filter(item => {
         if (!item.type) { return false; }
@@ -268,8 +296,20 @@ function filterData() {
 
         if (item.value !== undefined && item.value < minMentions) { matches = false; }
 
+        if (!matches) return false;
+
+        const failures = typeof getExploreContextGateFailures === 'function'
+            ? getExploreContextGateFailures(item)
+            : [];
+        if (failures.length > 0) {
+            gatedMetrics.push({ failures });
+            if (!showContextGateExcludedMetrics) return false;
+        }
+
         return matches;
     });
+
+    updateContextGateNotice(gatedMetrics);
 
     filteredData = [];
     const includedIds = new Set();
@@ -279,6 +319,7 @@ function filterData() {
             filteredData.push(metric);
             includedIds.add(metric.id);
         }
+
         let currentParentId = metric.parent;
         while (currentParentId) {
             const parentNode = originalData.find(item => item.id === currentParentId);
@@ -323,6 +364,11 @@ function filterData() {
     if (typeof loadSavedComparisonsFromLocalStorage === 'function') loadSavedComparisonsFromLocalStorage();
     if (typeof scheduleUrlSync === 'function') scheduleUrlSync();
 }
+
+document.getElementById('context-gate-toggle')?.addEventListener('click', () => {
+    showContextGateExcludedMetrics = !showContextGateExcludedMetrics;
+    filterData();
+});
 
 // Reads a segmented-control filter button's own display text (icon + label)
 // straight from the DOM, so pill labels can never drift out of sync with what

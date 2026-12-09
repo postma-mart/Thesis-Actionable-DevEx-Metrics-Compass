@@ -64,8 +64,14 @@ function renderNextStepsView() {
 
     const generateRoadmapBtn = document.getElementById('generate-roadmap-nextsteps');
     if (generateRoadmapBtn) {
-        generateRoadmapBtn.disabled = clickedMetrics.length === 0;
-        generateRoadmapBtn.style.opacity = clickedMetrics.length > 0 ? '' : '0.5';
+        const canGenerateRoadmap = currentRole === ROLE.NEWCOMER;
+        generateRoadmapBtn.hidden = !canGenerateRoadmap;
+        generateRoadmapBtn.disabled = !canGenerateRoadmap || clickedMetrics.length === 0;
+        generateRoadmapBtn.style.opacity = canGenerateRoadmap && clickedMetrics.length > 0 ? '' : '0.5';
+    }
+    const roadmapShortlistRequired = document.getElementById('roadmap-shortlist-required');
+    if (roadmapShortlistRequired) {
+        roadmapShortlistRequired.hidden = currentRole !== ROLE.NEWCOMER || clickedMetrics.length > 0;
     }
 
     // Update copy-shortlist-link button state — nothing to share with an empty shortlist

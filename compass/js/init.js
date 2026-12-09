@@ -42,17 +42,37 @@ anychart.onDocumentReady(function() {
             }
         });
 
+        const navigationEntry = performance.getEntriesByType('navigation')[0];
+        const isReload = navigationEntry && navigationEntry.type === 'reload';
+        const roleFromUrl = new URLSearchParams(window.location.search).get('role');
+        const savedRole = localStorage.getItem('currentRole');
+        const roleForReload = Object.values(ROLE).includes(roleFromUrl) ? roleFromUrl : savedRole;
+        const restartNewcomerWizard = isReload && roleForReload === ROLE.NEWCOMER;
+
         const restored = restoreStateFromUrl();
         // Capture before filterData() — it replaceState()s the URL out from under us.
         const entryInfo = getUrlEntry();
+
+        if (restartNewcomerWizard) {
+            modeChosen = false;
+            resetRoadmapState();
+            clearShortlistDependentSavedComparisons();
+            myOverlay.style.display = 'none';
+            showExploreStartView();
+        }
 
         if (restored.hadUrlState) {
             // A shared link without a role still needs the role-selection wizard.
             // Explicitly role-scoped links and returning users can open directly.
             if (currentRole) {
                 myOverlay.style.display = 'none';
-                modeChosen = true;
-                hideExploreStartView();
+                if (currentRole === ROLE.NEWCOMER) {
+                    modeChosen = false;
+                    showContextProfilingScreen();
+                } else {
+                    modeChosen = true;
+                    hideExploreStartView();
+                }
             }
         }
 
@@ -65,11 +85,25 @@ anychart.onDocumentReady(function() {
         // set, which would undo switchToStep()'s own explore-only-chrome hide
         // if switchToStep ran first — so switchToStep must be the last word on
         // step-specific visibility.
-        if (restored.step && restored.step !== STEP.EXPLORE) {
+        if (currentRole === ROLE.NEWCOMER) {
+            myOverlay.style.display = 'none';
+            if (hasCompletedContextProfile()) {
+                renderContextRanking();
+                restoreShortlistFromUrl();
+                modeChosen = true;
+                applyRoleFilterLayout(currentRole);
+                hideExploreStartView();
+                switchToStep(STEP.EXPLORE);
+            } else if (!contextProfilingStarted) {
+                startContextProfiling();
+            }
+        } else if (!restartNewcomerWizard && restored.step && restored.step !== STEP.EXPLORE) {
             switchToStep(restored.step);
         }
 
-        restoreShortlistFromUrl();
+        if (currentRole && currentRole !== ROLE.NEWCOMER) {
+            restoreShortlistFromUrl();
+        }
         if (typeof reconcileRoadmapShortlist === 'function') reconcileRoadmapShortlist();
         restoreMetricPopupFromUrl();
 

@@ -75,21 +75,15 @@ function readableQueryString(params) {
     return params.toString().replace(/%2C/g, ',');
 }
 
-// The single choke point that touches history. By default preserves existing
-// shortlist_current/shortlist_planned params verbatim (the ambient path
-// never regenerates them — only the explicit "Copy shareable link" action
-// writes them). Pass preserveShortlist: false once a shared-link shortlist
-// has actually been acted on (see restoreShortlistFromUrl() in
-// metrics-selection.js) so a page refresh doesn't re-prompt / re-import it.
-function syncStateToUrl({ preserveShortlist = true } = {}) {
+// The single choke point that touches history. Ambient sync preserves existing
+// shortlist_current/shortlist_planned params so a shared link remains usable.
+function syncStateToUrl() {
     const params = serializeStateToParams();
-    if (preserveShortlist) {
-        const existing = new URLSearchParams(window.location.search);
-        ['shortlist_current', 'shortlist_planned'].forEach(key => {
-            const val = existing.get(key);
-            if (val) params.set(key, val);
-        });
-    }
+    const existing = new URLSearchParams(window.location.search);
+    ['shortlist_current', 'shortlist_planned'].forEach(key => {
+        const val = existing.get(key);
+        if (val) params.set(key, val);
+    });
     const qs = readableQueryString(params);
     const newUrl = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
     history.replaceState(null, '', newUrl);
