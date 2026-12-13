@@ -593,7 +593,7 @@ body {
     border-color: #0f0ecc;
 }
 
-/* Wizard steps embedded in the sidepanel (role select, start-choice, questions) */
+/* Wizard steps embedded in the sidepanel (role intro and context profiling) */
 .wizard-step {
     display: flex;
     flex-direction: column;
@@ -633,23 +633,6 @@ body {
     font-size: 14px;
     font-weight: bold;
     color: #1B1AFF;
-}
-
-.role-badge #openMaturityAssessmentBtn {
-    width: auto;
-    margin-bottom: 0;
-    padding: 4px 10px;
-    flex-shrink: 0;
-    font-size: 12px;
-    font-weight: normal;
-    background: #fff;
-    border: 1px solid #1B1AFF;
-    color: #1B1AFF;
-}
-
-.role-badge #openMaturityAssessmentBtn:hover {
-    background: #1B1AFF;
-    color: #fff;
 }
 
 .role-badge.hidden {
@@ -1180,26 +1163,6 @@ input[type="radio"] {
 
 .download-csv-button:disabled {
     cursor: not-allowed;
-}
-
-/* Start maturity assessment in filters container */
-.start-maturity-button {
-    padding: 6px 12px;
-    background-color: #ffffff;
-    border: 1px solid #dddddd;
-    color: inherit;
-    border-radius: 40px;
-    cursor: pointer;
-    font-size: 12px;
-    transition: all 0.3s ease;
-    width: 100%;
-    text-align: center;
-    box-sizing: border-box;
-    margin-bottom: 8px;
-}
-
-.start-maturity-button:hover {
-    background-color: #f0f0f0;
 }
 
 /* Horizontal line in filters container */

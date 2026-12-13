@@ -112,11 +112,12 @@ function restoreStateFromUrl() {
     }
 
     const roleParam = params.get('role');
-    if (roleParam && Object.values(ROLE).includes(roleParam)) {
-        currentRole = roleParam;
-        localStorage.setItem('currentRole', roleParam);
+    const normalizedRole = normalizeRole(roleParam);
+    if (normalizedRole) {
+        currentRole = normalizedRole;
+        localStorage.setItem('currentRole', normalizedRole);
         if (typeof showRoleBadge === 'function') showRoleBadge();
-        if (typeof applyRoleFilterLayout === 'function') applyRoleFilterLayout(roleParam);
+        if (typeof applyRoleFilterLayout === 'function') applyRoleFilterLayout(normalizedRole);
         hadUrlState = true;
     }
 
@@ -165,7 +166,7 @@ function restoreStateFromUrl() {
     }
 
     function restoreCompareSide(side) {
-        if (currentRole === ROLE.NEWCOMER) return;
+        if (currentRole !== ROLE.PRACTITIONER && currentRole !== ROLE.RESEARCHER) return;
         const type = params.get(`${side}Type`);
         const value = params.get(`${side}Value`);
         if (!type || !value || !COMPARE_URL_TYPES.includes(type)) return;

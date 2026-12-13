@@ -41,10 +41,6 @@ let SOURCE_URL_MAPPING = {};
 const myOverlay = document.getElementById('myOverlay');
 const closeOverlayBtn = document.getElementById('closeOverlayBtn');
 
-// Button that opens the mode-selection welcome screen
-const openMaturityAssessmentBtn = document.getElementById('openMaturityAssessmentBtn');
-
-
 // Filter groups where several segmented-control buttons can be active at once
 // (exact-match on any selected value, not exclusive single-select). Value lists
 // are each group's non-"all" options; selecting all of them collapses back to "all".
@@ -78,35 +74,26 @@ let activeFilters = {
 // Current "color by" dimension for the sunburst chart
 let currentColorBy = 'categorization';
 
-// Role picked in the entry wizard; drives which questions get asked
-// and which filters are shown by default afterward (see ROLE_CONFIG below).
+// Practitioner and researcher values are retained only to normalize old state
+// and keep dormant comparison/export code inert.
 const ROLE = { NEWCOMER: 'newcomer', PRACTITIONER: 'practitioner', RESEARCHER: 'researcher' };
+function normalizeRole(role) {
+    return Object.values(ROLE).includes(role) ? ROLE.NEWCOMER : null;
+}
+
+// Role selected in the entry wizard; only Newcomer is an active journey.
 let currentRole = null;
 let showContextGateExcludedMetrics = false;
 
 // Shared creatable owner names used by all roadmap owner fields.
 let uniqueOwners = [];
 
-// Per-role quick-question sequence + filter-panel layout.
-// `quickSequence` - question order asked only if Practitioner/Researcher pick "quick questions".
-// `keyFilters`    - filter dims shown by default. Static — unaffected by which
-//                   wizard questions were actually asked/answered this session.
-// `collapsedFilters` - filter dims tucked under "Advanced Filters". Also static.
-// Nothing is ever fully hidden — every dim lands in keyFilters or collapsedFilters.
+// Filter-panel layout. `keyFilters` are shown by default; `collapsedFilters`
+// are tucked under Advanced Filters. Nothing is fully hidden.
 const ROLE_CONFIG = {
     [ROLE.NEWCOMER]: {
         keyFilters: ['minMentions', 'outcomeGoals', 'aiMetric', 'dataType'],
         collapsedFilters: ['specificCompany', 'specificFramework', 'companySize', 'easeOfCollection', 'focus']
-    },
-    [ROLE.PRACTITIONER]: {
-        quickSequence: ['easeOfCollection', 'outcomeGoals', 'aiMetric'],
-        keyFilters: ['minMentions', 'outcomeGoals', 'easeOfCollection', 'aiMetric', 'dataType', 'specificCompany', 'specificFramework'],
-        collapsedFilters: ['companySize', 'focus']
-    },
-    [ROLE.RESEARCHER]: {
-        quickSequence: ['dataType', 'specificFramework'],
-        keyFilters: ['minMentions', 'dataType', 'specificFramework', 'focus'],
-        collapsedFilters: ['specificCompany', 'companySize', 'outcomeGoals', 'aiMetric', 'easeOfCollection']
     }
 };
 

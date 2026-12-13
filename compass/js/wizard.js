@@ -1,4 +1,4 @@
-// ─── Entry wizard (role selection, questions, benchmark/import) + About & changelog overlays ─
+// ─── Single-role intro, context profiling, and About/changelog overlays ──────
 
 // ─── Compass needle mouse tracking ───────────────────────────────────────────
 (function () {
@@ -33,62 +33,26 @@ document.querySelectorAll('.welcome-provenance-tab').forEach(tab => {
     });
 });
 
-// ─── Per-option metric-count preview (shown next to each wizard answer) ──────
-
-function countMetricsForOption(filterKey, filterValue) {
-    const hypothetical = Object.assign({}, wizardAnswers, { [filterKey]: filterValue });
-    return originalData.filter(item => {
-        if (!item.type) return false;
-        if (hypothetical.dataType !== 'all' && item.type !== hypothetical.dataType && item.type !== 'both') return false;
-        if (hypothetical.easeOfCollection !== 'all' && item.ease_of_collection !== hypothetical.easeOfCollection) return false;
-        if (hypothetical.focus !== 'all' && item.is_research !== focusFilterValue(hypothetical.focus)) return false;
-        if (hypothetical.specificFramework !== 'all' && !(Array.isArray(item.research) && item.research.some(s => s.name === hypothetical.specificFramework))) return false;
-        if (hypothetical.companySize !== 'all' && !(Array.isArray(item.company) && item.company.some(s => s.company_size === hypothetical.companySize))) return false;
-        if (hypothetical.aiMetric === 'ai-impact' && item.ai_specific_category !== 'Impact') return false;
-        if (hypothetical.aiMetric === 'ai-utilization' && item.ai_specific_category !== 'Utilization') return false;
-        if (hypothetical.aiMetric === 'ai-cost' && item.ai_specific_category !== 'Cost') return false;
-        if (hypothetical.outcomeGoals !== 'all' && item.outcome_goals !== hypothetical.outcomeGoals) return false;
-        return true;
-    }).length;
-}
-
-function updateWizardOptionCounts(stepEl) {
-    stepEl.querySelectorAll('.wizard-option-btn').forEach(btn => {
-        const countEl = btn.querySelector('.wizard-option-count');
-        if (!countEl) return;
-        const count = countMetricsForOption(btn.dataset.filterKey, btn.dataset.filterValue);
-        countEl.textContent = `${count} metric${count !== 1 ? 's' : ''}`;
-    });
-}
-
 // ─── One-time welcome overlay (#myOverlay) ───────────────────────────────────
 
 let modeChosen = false;
 
-const ROLE_BADGE_LABEL = { [ROLE.NEWCOMER]: 'Newcomer', [ROLE.PRACTITIONER]: 'Practitioner', [ROLE.RESEARCHER]: 'Researcher' };
+const ROLE_BADGE_LABEL = { [ROLE.NEWCOMER]: 'Newcomer' };
 
-// Initial state: show welcome or skip if returning user with a shortlist or a
-// previously-picked role. Role is persisted across reloads (see role-select-btn/
-// skip-wizard-link handlers and showExploreStartView() below) so the filter panel
-// re-applies the same layout instead of showing the raw unrolled HTML order.
-// A saved role alone (even with an empty shortlist) is enough to skip the wizard —
-// someone who picked a role and hasn't added anything yet shouldn't see it again.
+// Restore the single supported journey for existing users. A shared URL without
+// a role still starts at the intro card.
 const saved = localStorage.getItem('clickedMetrics');
 const hasShortlist = saved ? JSON.parse(saved).length > 0 : false;
 const savedRole = localStorage.getItem('currentRole');
+const restoredRole = normalizeRole(savedRole) || (hasShortlist ? ROLE.NEWCOMER : null);
 const urlParams = new URLSearchParams(window.location.search);
 const sharedUrlWithoutRole = urlParams.toString() && !urlParams.has('role');
-if ((savedRole || hasShortlist) && !sharedUrlWithoutRole) {
+if (restoredRole && !sharedUrlWithoutRole) {
     myOverlay.style.display = 'none';
-    currentRole = (savedRole && ROLE_CONFIG[savedRole]) ? savedRole : ROLE.PRACTITIONER;
+    currentRole = restoredRole;
     showRoleBadge();
     applyRoleFilterLayout(currentRole);
-    if (currentRole === ROLE.NEWCOMER) {
-        modeChosen = false;
-    } else {
-        modeChosen = true;
-        hideExploreStartView();
-    }
+    modeChosen = false;
 }
 
 function dismissOverlay() {
@@ -116,8 +80,8 @@ document.getElementById('start-exploring-btn').addEventListener('click', () => {
 });
 
 // ─── Entry panel show/hide (Step 1 right panel) ──────────────────────────────
-// The chart stays blurred for the whole entry-panel lifetime (role pick + every
-// wizard question) so users see the shape react without a full reveal; the blur
+// The chart stays blurred for the whole entry-panel lifetime (role intro + every
+// profiling question) so users see the shape react without a full reveal; the blur
 // is only lifted in finishWizard(), via hideExploreStartView().
 
 function showExploreStartView() {
@@ -197,14 +161,6 @@ function hideRoleBadge() {
     document.getElementById('role-badge').classList.add('hidden');
 }
 
-// "Change role" button — replaces the old "Restart wizard" button, same id/element.
-openMaturityAssessmentBtn.addEventListener('click', () => {
-    logEvent(TELEMETRY.WIZARD_RESTARTED, { shortlistCount: clickedMetrics.length, currentStep, role: currentRole });
-    modeChosen = false;
-    if (currentStep !== STEP.EXPLORE) switchToStep(STEP.EXPLORE);
-    showExploreStartView();
-});
-
 // ─── Wizard step sequencer (embedded in the sidepanel, not a modal) ──────────
 
 let currentWizardStepId = 'role-select-step';
@@ -214,74 +170,11 @@ function showWizardStep(stepId) {
     const stepEl = document.getElementById(stepId);
     stepEl.classList.remove('hidden');
     currentWizardStepId = stepId;
-    if (stepEl.querySelector('.wizard-option-btn')) updateWizardOptionCounts(stepEl);
 }
 
-const QUESTION_STEP_ID = {
-    easeOfCollection:  'q-easeOfCollection-step',
-    dataType:          'q-dataType-step',
-    aiMetric:          'q-aiMetric-step',
-    outcomeGoals:      'q-outcomeGoals-step',
-    specificFramework: 'q-specificFramework-step',
-    focus:             'q-focus-step'
-};
-
-// Shared Practitioner/Researcher questions can appear at different positions,
-// so labels and back-targets are computed from the active sequence.
-function updateQuestionStepChrome(key) {
-    const cfg = ROLE_CONFIG[currentRole];
-    const sequence = cfg.quickSequence;
-    const idx = sequence.indexOf(key);
-    const prefix = 'Question';
-
-    const label = document.getElementById(`q-${key}-label`);
-    if (label) label.textContent = `${prefix} ${idx + 1} of ${sequence.length}`;
-
-    const backBtn = document.getElementById(`q-${key}-back-btn`);
-    if (backBtn) {
-        const prevKey = sequence[idx - 1];
-        backBtn.dataset.targetStep = prevKey
-            ? QUESTION_STEP_ID[prevKey]
-            : 'start-choice-step';
-    }
-}
-
-// The dataType step is shared, but its framing differs by role: Newcomers pick a
-// collection approach, whereas Researchers (who don't collect metrics themselves)
-// express which kind of metric they're interested in.
-const DATATYPE_HEADING_DEFAULT = 'How would you like to collect metrics?';
-const DATATYPE_HEADING_BY_ROLE = {
-    [ROLE.RESEARCHER]: 'What kind of metrics are you most interested in?'
-};
-
-function goToWizardQuestion(key) {
-    updateQuestionStepChrome(key);
-    if (key === 'dataType') {
-        const title = document.getElementById('q-dataType-title');
-        if (title) title.textContent = DATATYPE_HEADING_BY_ROLE[currentRole] || DATATYPE_HEADING_DEFAULT;
-    }
-    showWizardStep(QUESTION_STEP_ID[key]);
-}
-
-let wizardAnswers = {};
-
-function resetWizardAnswers() {
-    wizardAnswers = {
-        dataType: 'all',
-        easeOfCollection: 'all',
-        focus: 'all',
-        companySize: 'all',
-        aiMetric: 'all',
-        outcomeGoals: 'all',
-        specificFramework: 'all'
-    };
-}
-resetWizardAnswers();
-
-// Called once a Practitioner/Researcher quick-question sequence is exhausted, or
-// immediately for their "browse the full catalogue" choice.
+// Kept for the dormant company/framework and import flows.
 function finishWizard() {
-    logEvent(TELEMETRY.WIZARD_COMPLETED, { role: currentRole, answers: Object.assign({}, wizardAnswers) });
+    logEvent(TELEMETRY.WIZARD_COMPLETED, { role: currentRole });
     modeChosen = true;
     hideExploreStartView();
     applyRoleFilterLayout(currentRole);
@@ -293,93 +186,14 @@ function finishWizard() {
 
 // ─── Entry role selection ────────────────────────────────────────────────────
 
-// Reads a role's description straight off its card, so start-choice-step's
-// reminder text can't drift out of sync with what the user actually saw/picked.
-function getRoleCardDescription(role) {
-    const btn = document.querySelector(`.role-select-btn[data-role="${role}"]`);
-    const card = btn ? btn.closest('.explore-entry-card') : null;
-    const desc = card ? card.querySelector('.explore-entry-card-description') : null;
-    return desc ? desc.textContent.trim() : '';
-}
-
-function showStartChoiceStep() {
-    const context = document.getElementById('start-choice-context');
-    if (context) context.textContent = `${ROLE_BADGE_LABEL[currentRole]}: ${getRoleCardDescription(currentRole)}`;
-    showWizardStep('start-choice-step');
-}
-
 document.querySelectorAll('.role-select-btn').forEach(btn => {
     btn.addEventListener('click', function () {
-        currentRole = this.dataset.role;
-        resetWizardAnswers();
-        if (currentRole === ROLE.NEWCOMER && typeof resetCompareToEmpty === 'function') {
-            resetCompareToEmpty();
-        }
+        currentRole = normalizeRole(this.dataset.role);
+        if (!currentRole) return;
+        if (typeof resetCompareToEmpty === 'function') resetCompareToEmpty();
         logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole });
         showRoleBadge();
-        if (currentRole === ROLE.NEWCOMER) {
-            startContextProfiling();
-        } else {
-            if (typeof updateStepBar === 'function') updateStepBar();
-            showStartChoiceStep();
-        }
-    });
-});
-
-// Escape hatch from role selection: skip straight to the full catalogue.
-document.getElementById('skip-wizard-link').addEventListener('click', () => {
-    currentRole = ROLE.PRACTITIONER;
-    resetWizardAnswers();
-    logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole, action: 'skip' });
-    showRoleBadge();
-    clearAllFilters();
-    finishWizard();
-});
-
-// ─── Step 1 (Practitioner/Researcher only): how to get started ──────────────
-
-document.querySelectorAll('.start-choice-btn').forEach(btn => {
-    btn.addEventListener('click', function () {
-        const action = this.dataset.action;
-        logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole, action });
-        if (action === 'browse') {
-            clearAllFilters();
-            finishWizard();
-        } else if (action === 'additive') {
-            // "Answer a few questions" applies each answer as a live filter and
-            // starts from the full catalogue.
-            clearAllFilters();
-            goToWizardQuestion(ROLE_CONFIG[currentRole].quickSequence[0]);
-        } else if (action === 'benchmark') {
-            populateBenchmarkStep();
-            showWizardStep('benchmark-step');
-        } else if (action === 'existingSelection') {
-            populateExistingSelectionStep();
-            showWizardStep('existing-selection-step');
-        }
-    });
-});
-
-// ─── Wizard questions (shared markup/handler across all question steps) ─────
-
-document.querySelectorAll('.wizard-option-btn').forEach(btn => {
-    btn.addEventListener('click', function () {
-        const key = this.dataset.filterKey;
-        const value = this.dataset.filterValue;
-        logEvent(TELEMETRY.WIZARD_STEP, { screen: currentWizardStepId, role: currentRole, answer: value });
-        wizardAnswers[key] = value;
-        const dropdownElementId = { focus: 'focus-dropdown', specificFramework: 'research-dropdown', specificCompany: 'company-dropdown' };
-        applySpecificFilter(key, value, dropdownElementId[key] || key);
-        filterData();
-
-        const cfg = ROLE_CONFIG[currentRole];
-        const sequence = cfg.quickSequence || [];
-        const nextKey = sequence[sequence.indexOf(key) + 1];
-        if (nextKey) {
-            goToWizardQuestion(nextKey);
-        } else {
-            finishWizard();
-        }
+        startContextProfiling();
     });
 });
 

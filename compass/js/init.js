@@ -44,9 +44,9 @@ anychart.onDocumentReady(function() {
 
         const navigationEntry = performance.getEntriesByType('navigation')[0];
         const isReload = navigationEntry && navigationEntry.type === 'reload';
-        const roleFromUrl = new URLSearchParams(window.location.search).get('role');
-        const savedRole = localStorage.getItem('currentRole');
-        const roleForReload = Object.values(ROLE).includes(roleFromUrl) ? roleFromUrl : savedRole;
+        const roleFromUrl = normalizeRole(new URLSearchParams(window.location.search).get('role'));
+        const savedRole = normalizeRole(localStorage.getItem('currentRole'));
+        const roleForReload = roleFromUrl || savedRole;
         const restartNewcomerWizard = isReload && roleForReload === ROLE.NEWCOMER;
 
         const restored = restoreStateFromUrl();
@@ -61,8 +61,8 @@ anychart.onDocumentReady(function() {
         }
 
         if (restored.hadUrlState) {
-            // A shared link without a role still needs the role-selection wizard.
-            // Explicitly role-scoped links and returning users can open directly.
+            // Shared links without a role still need the single-role intro.
+            // Role-scoped links are normalized to Newcomer and start profiling.
             if (currentRole) {
                 myOverlay.style.display = 'none';
                 if (currentRole === ROLE.NEWCOMER) {
@@ -96,13 +96,10 @@ anychart.onDocumentReady(function() {
             } else if (!contextProfilingStarted) {
                 startContextProfiling();
             }
-        } else if (!restartNewcomerWizard && restored.step && restored.step !== STEP.EXPLORE) {
+        } else if (currentRole && !restartNewcomerWizard && restored.step && restored.step !== STEP.EXPLORE) {
             switchToStep(restored.step);
         }
 
-        if (currentRole && currentRole !== ROLE.NEWCOMER) {
-            restoreShortlistFromUrl();
-        }
         if (typeof reconcileRoadmapShortlist === 'function') reconcileRoadmapShortlist();
         restoreMetricPopupFromUrl();
 

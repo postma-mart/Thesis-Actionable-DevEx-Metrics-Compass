@@ -165,12 +165,12 @@
             <!-- Step 1: Explore filters panel -->
             <div id="explore-right-panel">
 
-            <!-- Entry view: shown before a mode is chosen -->
+            <!-- Entry view: shown before context profiling starts -->
             <div id="explore-entry-panel">
 
                 <!-- Entry role selection -->
                 <div id="role-select-step" class="wizard-step">
-                    <div class="controls-title">What&rsquo;s your role in DevEx measurement?</div>
+                    <div class="controls-title">Start your DevEx measurement journey</div>
                     <div class="explore-entry-cards">
                         <div class="explore-entry-card">
                             <div class="explore-entry-card-icon welcome-card-icon--guided">🌱</div>
@@ -180,208 +180,10 @@
                                 <button class="overlay-action-button role-select-btn" data-role="newcomer">Continue as newcomer</button>
                             </div>
                         </div>
-                        <div class="explore-entry-card">
-                            <div class="explore-entry-card-icon welcome-card-icon--browse">⚙️</div>
-                            <div class="explore-entry-card-body">
-                                <div class="explore-entry-card-title">Practitioner</div>
-                                <div class="explore-entry-card-description">I have DevEx measurement in place, and want to systematically assess its coverage and benchmark it against frameworks and peers.</div>
-                                <button class="overlay-action-button role-select-btn" data-role="practitioner">Continue as practitioner</button>
-                            </div>
-                        </div>
-                        <div class="explore-entry-card">
-                            <div class="explore-entry-card-icon welcome-card-icon--additive">🔍</div>
-                            <div class="explore-entry-card-body">
-                                <div class="explore-entry-card-title">Researcher</div>
-                                <div class="explore-entry-card-description">I am studying DevEx measurement and want to get an overview or identify research gaps.</div>
-                                <button class="overlay-action-button role-select-btn" data-role="researcher">Continue as researcher</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn" id="skip-wizard-link" type="button">Skip wizard</button>
                     </div>
                 </div>
 
-                <!-- Step 1 (Practitioner/Researcher only): how to get started -->
-                <div id="start-choice-step" class="wizard-step hidden">
-                    <div class="controls-title">How would you like to get started?</div>
-                    <p class="filter-description" id="start-choice-context"></p>
-                    <div class="explore-entry-cards">
-                        <div class="explore-entry-card">
-                            <div class="explore-entry-card-icon welcome-card-icon--additive">🔽</div>
-                            <div class="explore-entry-card-body">
-                                <div class="explore-entry-card-title">Answer a few questions</div>
-                                <div class="explore-entry-card-description">Answer a couple of quick questions, then progressively add metrics that fit your constraints.</div>
-                                <button class="overlay-action-button start-choice-btn" data-action="additive">Start with a few questions</button>
-                            </div>
-                        </div>
-                        <div class="explore-entry-card">
-                            <div class="explore-entry-card-icon welcome-card-icon--framework">⚖️</div>
-                            <div class="explore-entry-card-body">
-                                <div class="explore-entry-card-title">Benchmark against a company or framework</div>
-                                <div class="explore-entry-card-description">See what a specific company or research framework tracks, compared to your shortlist. Doesn't change your shortlist.</div>
-                                <button class="overlay-action-button start-choice-btn" data-action="benchmark">Choose a benchmark</button>
-                            </div>
-                        </div>
-                        <div class="explore-entry-card">
-                            <div class="explore-entry-card-icon welcome-card-icon--browse">🗺️</div>
-                            <div class="explore-entry-card-body">
-                                <div class="explore-entry-card-title">Browse the full catalogue</div>
-                                <div class="explore-entry-card-description">See the full metric catalogue and narrow it down using filters.</div>
-                                <button class="overlay-action-button start-choice-btn" data-action="browse">Show all metrics</button>
-                            </div>
-                        </div>
-                        <div class="explore-entry-card">
-                            <div class="explore-entry-card-icon welcome-card-icon--import">📥</div>
-                            <div class="explore-entry-card-body">
-                                <div class="explore-entry-card-title">Start from an existing selection</div>
-                                <div class="explore-entry-card-description">Already tracking some of these? Load a company's metrics from the dataset, or import a previous export.</div>
-                                <button class="overlay-action-button start-choice-btn" data-action="existingSelection">Load a selection</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" data-target-step="role-select-step">&larr; Back to role selection</button>
-                    </div>
-                </div>
-
-                <!-- Question: measurement maturity (Practitioner/Researcher "quick questions" only) -->
-                <div id="q-easeOfCollection-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="q-easeOfCollection-label">Question</p>
-                    <h2>What is your team's or organization's measurement maturity?</h2>
-                    <div class="wizard-options">
-                        <button class="wizard-option-btn" data-filter-key="easeOfCollection" data-filter-value="Easy">
-                            <span class="option-num">🌱</span>
-                            <span class="option-content"><strong>Getting started</strong>: Includes metrics available out-of-the-box from standard tooling (code repo, CI, issue tracker) or a quick survey. No custom instrumentation needed.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="easeOfCollection" data-filter-value="Moderate">
-                            <span class="option-num">⚙️</span>
-                            <span class="option-content"><strong>Established</strong>: Includes Getting started metrics, plus those requiring combining data sources, a structured survey instrument, or light custom instrumentation. Achievable within a few weeks of setup.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="easeOfCollection" data-filter-value="Complex">
-                            <span class="option-num">🔬</span>
-                            <span class="option-content"><strong>Advanced</strong>: Includes all metrics, up to those requiring significant custom tooling, IDE/calendar integration, dedicated research infrastructure, or ongoing qualitative data collection. Typically needs a dedicated DevEx or research team.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="easeOfCollection" data-filter-value="all">
-                            <span>No specific maturity level, show all metrics.</span><span class="wizard-option-count"></span>
-                        </button>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" id="q-easeOfCollection-back-btn">&larr; Go back</button>
-                    </div>
-                </div>
-
-                <!-- Question: AI-assisted development interest (Practitioner "quick questions" only) -->
-                <div id="q-aiMetric-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="q-aiMetric-label">Question</p>
-                    <h2>Are you interested in tracking AI-assisted development?</h2>
-                    <div class="wizard-options">
-                        <button class="wizard-option-btn" data-filter-key="aiMetric" data-filter-value="ai-impact">
-                            <span class="option-num">🎯</span><span class="option-content"><strong>AI impact</strong>: whether AI tools improve delivery speed, code quality, and developer experience.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="aiMetric" data-filter-value="ai-utilization">
-                            <span class="option-num">📊</span><span class="option-content"><strong>AI utilization</strong>: how many developers are adopting AI tooling, and how much work is touched by AI.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="aiMetric" data-filter-value="ai-cost">
-                            <span class="option-num">💰</span><span class="option-content"><strong>AI cost</strong>: AI spend, license usage, and identifying power users.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="aiMetric" data-filter-value="all">
-                            <span>Not right now, show all metrics.</span><span class="wizard-option-count"></span>
-                        </button>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" id="q-aiMetric-back-btn">&larr; Go back</button>
-                    </div>
-                </div>
-
-                <!-- Question: data access (Newcomer, Practitioner, and Researcher) -->
-                <div id="q-dataType-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="q-dataType-label">Question</p>
-                    <h2 id="q-dataType-title">How would you like to collect metrics?</h2>
-                    <div class="wizard-options">
-                        <button class="wizard-option-btn" data-filter-key="dataType" data-filter-value="quantitative">
-                            <span>⚙️ <strong>Automated</strong>, pulled from your tools (e.g., code repo, CI, IDE, telemetry/logs)</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="dataType" data-filter-value="qualitative">
-                            <span>📋 <strong>Self-reported</strong>, gathered from people (e.g., surveys, pop-ups, interviews)</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="dataType" data-filter-value="all">
-                            <span>Both / not sure yet, show all metrics.</span><span class="wizard-option-count"></span>
-                        </button>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" id="q-dataType-back-btn">&larr; Go back</button>
-                    </div>
-                </div>
-
-                <!-- Question: outcome goal (Newcomer and Practitioner) -->
-                <div id="q-outcomeGoals-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="q-outcomeGoals-label">Question</p>
-                    <h2>Do you have a key outcome goal?</h2>
-                    <div class="wizard-options">
-                        <button class="wizard-option-btn" data-filter-key="outcomeGoals" data-filter-value="Developer Experience" title="Metrics about developer well-being, satisfaction, flow/focus, tooling friction, and onboarding (e.g. Burnout, Flow State, Cognitive Load, Feedback Loops, Sentiment).">
-                            <span class="option-num">🧑‍💻</span><span class="option-content"><strong>Developer Experience</strong>: Metrics about developer well-being, satisfaction, flow/focus, and tooling friction.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="outcomeGoals" data-filter-value="Product Excellence" title="Metrics about software quality, reliability, user-facing outcomes, and test quality (e.g. Change Failure Rate, Defects, Reliability, Test Coverage, Customer-Reported Defects).">
-                            <span class="option-num">⭐</span><span class="option-content"><strong>Product Excellence</strong>: Metrics about software quality, reliability, and user-facing outcomes.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="outcomeGoals" data-filter-value="Organizational Effectiveness" title="Metrics about delivery throughput, business outcomes, DORA core metrics, and resource efficiency (e.g. Deployment Frequency, Lead Time, MTTR, Revenue per Engineer, Retention).">
-                            <span class="option-num">📈</span><span class="option-content"><strong>Organizational Effectiveness</strong>: Metrics about delivery throughput, business outcomes, and resource efficiency.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="outcomeGoals" data-filter-value="all">
-                            <span>No specific goal, show all metrics.</span><span class="wizard-option-count"></span>
-                        </button>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" id="q-outcomeGoals-back-btn">&larr; Go back</button>
-                    </div>
-                </div>
-
-                <!-- Question: research framework (Researcher only) -->
-                <div id="q-specificFramework-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="q-specificFramework-label">Question</p>
-                    <h2>Do you want to focus on a specific research framework?</h2>
-                    <div class="wizard-options">
-                        <button class="wizard-option-btn" data-filter-key="specificFramework" data-filter-value="SPACE Framework">
-                            <span class="option-content"><strong>SPACE</strong></span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="specificFramework" data-filter-value="DORA Framework">
-                            <span class="option-content"><strong>DORA</strong></span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="specificFramework" data-filter-value="DX Core 4 Framework">
-                            <span class="option-content"><strong>DX Core 4</strong></span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="specificFramework" data-filter-value="all">
-                            <span>No preference, include all frameworks.</span><span class="wizard-option-count"></span>
-                        </button>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" id="q-specificFramework-back-btn">&larr; Go back</button>
-                    </div>
-                </div>
-
-                <!-- Question: research vs. industry focus (Researcher only) -->
-                <div id="q-focus-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="q-focus-label">Question</p>
-                    <h2>What type of evidence do you prefer to rely on?</h2>
-                    <div class="wizard-options">
-                        <button class="wizard-option-btn" data-filter-key="focus" data-filter-value="research-only">
-                            <span class="option-num">🔬</span><span class="option-content"><strong>Research-backed only</strong>: Metrics proposed in peer-reviewed studies or established frameworks (e.g., SPACE, DORA, DevEx), but not yet applied in industry.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="focus" data-filter-value="industry-only">
-                            <span class="option-num">🏭</span><span class="option-content"><strong>Industry-applied only</strong>: Metrics used in practice by companies, without formal research backing.</span><span class="wizard-option-count"></span>
-                        </button>
-                        <button class="wizard-option-btn" data-filter-key="focus" data-filter-value="all">
-                            <span>No preference, show both <strong>research-backed and industry-applied metrics</strong>.</span><span class="wizard-option-count"></span>
-                        </button>
-                    </div>
-                    <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" id="q-focus-back-btn">&larr; Go back</button>
-                    </div>
-                </div>
-
-                <!-- Benchmark against a company or framework (Practitioner/Researcher only).
-                     View/compare only — does not touch the shortlist. -->
+                <!-- Legacy benchmark controls retained hidden because wizard.js binds directly. -->
                 <div id="benchmark-step" class="wizard-step hidden">
                     <div class="controls-title">Benchmark against a company or framework</div>
                     <p class="filter-description">See what a specific company or research framework tracks, compared to your shortlist. Doesn't change your shortlist.</p>
@@ -409,13 +211,11 @@
                     </div>
 
                     <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" data-target-step="start-choice-step">&larr; Go back</button>
+                        <button class="wizard-back-btn go-back-btn" data-target-step="role-select-step">&larr; Go back</button>
                     </div>
                 </div>
 
-                <!-- Start from an existing selection (Practitioner/Researcher only).
-                     Pre-fills the shortlist — this is "I already have some of these",
-                     not a benchmark/comparison. -->
+                <!-- Legacy import/selection controls retained hidden because wizard.js binds directly. -->
                 <div id="existing-selection-step" class="wizard-step hidden">
                     <div class="controls-title">Start from an existing selection</div>
                     <p class="filter-description">Already tracking some of these? Load your own company's metrics from the dataset, or import a previous export.</p>
@@ -442,7 +242,7 @@
                     </div>
 
                     <div class="wizard-nav">
-                        <button class="wizard-back-btn go-back-btn" data-target-step="start-choice-step">&larr; Go back</button>
+                        <button class="wizard-back-btn go-back-btn" data-target-step="role-select-step">&larr; Go back</button>
                     </div>
                 </div>
 
@@ -467,7 +267,6 @@
             <!-- Role status: its own highlighted pill, no outer box (would double up the border) -->
             <div id="role-badge" class="role-badge hidden">
                 <span>Exploring as <strong id="role-badge-name"></strong></span>
-                <button class="start-maturity-button" id="openMaturityAssessmentBtn">Change role</button>
             </div>
 
             <div id="context-gate-notice" class="context-gate-notice" role="status" hidden>
@@ -623,7 +422,7 @@
                 <div class="controls-title" id="compare-panel-title">Compare two sets of DevEx metrics</div>
                 <div class="filter-description"><span id="compare-panel-description-text">Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.</span><br /><a href="#" class="compare-report-link" onclick="event.preventDefault(); window.openReportMetricOverlay('missing_metric', null)">Report something missing</a></div>
 
-                <div id="comparison-controls">
+                <div id="comparison-controls" hidden>
                     <button id="benchmark-clear-filters" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-clear-filters-btn" type="button"><span aria-hidden="true">🔄</span> Clear all filters</button>
                     <div class="filter-group-label compare-section-title">Quick Comparisons</div>
                     <div class="compare-presets">
@@ -705,14 +504,6 @@
 
                 <div id="compare-summary" class="compare-summary"></div>
 
-                <div id="compare-save-section" class="compare-save-section" style="display:none">
-                    <button id="btn-save-comparison" class="compare-save-btn"
-                            title="Snapshot this comparison and include it in the PDF report in Step 3: Review &amp; Implement Metrics.">
-                        + Save comparison to PDF
-                    </button>
-                    <span id="compare-save-badge" class="compare-save-badge" style="display:none"></span>
-                </div>
-
                 <div class="filter-group" id="compare-sort-group-wrapper" style="display:none;">
                     <label>Sort and group metrics by <span class="label-hint">(click a card)</span></label>
                     <div id="compare-sort-charts" class="compare-sort-charts"></div>
@@ -724,12 +515,10 @@
                 <div class="controls-title">Review metrics selection</div>
                 <div class="filter-description" id="nextsteps-hint-text"></div>
                 <div id="ns-insights" class="ns-insights" style="display:none"></div>
-                <div id="ns-saved-comparisons" class="ns-saved-comparisons" style="display:none"></div>
                 <div class="ns-download-section">
                     <div class="controls-title controls-title--download">Export metrics &amp; implement your plan</div>
                     <div class="filter-description">Export or share your selection when you're ready.</div>
                     <div id="nextsteps-actions" class="nextsteps-actions nextsteps-actions--row">
-                        <button class="download-csv-button ns-btn-export" id="download-pdf-nextsteps" title="Download an actionable PDF report of your shortlisted metrics and saved comparisons" hidden>📄 Export PDF report</button>
                         <button class="clear-all-metrics ns-btn-clear" id="download-json-nextsteps" title="Save your selection as a JSON file — can be re-imported later via &quot;Start with a predefined list&quot;">📤 Export JSON</button>
                         <button class="clear-all-metrics ns-btn-clear" id="copy-shortlist-link-nextsteps" title="Copy a link that lets someone else load your shortlist">🔗 Copy shareable link</button>
                         <button class="clear-all-metrics ns-btn-clear" id="clear-all-metrics-nextsteps" title="Remove every metric from your shortlist">🗑️ Clear shortlist</button>
@@ -814,7 +603,7 @@
                             <span class="welcome-step-num">2</span>
                             <span class="welcome-step-name">Compare Metrics</span>
                         </div>
-                        <p class="welcome-step-desc">Compare frameworks like SPACE vs. DX Core 4, or companies like Microsoft vs. Google, side by side. Spot overlaps, differences, and what others track that you don't.</p>
+                        <p class="welcome-step-desc">Compare your shortlist with peer profiles matching your context. See which metrics they select most often.</p>
                     </div>
                     <span class="welcome-step-arrow">→</span>
                     <div class="welcome-step-item">
@@ -1007,7 +796,7 @@
                 spanning frameworks like SPACE, DORA, and DX Core 4, among others. Yet their overlap, inconsistent operationalization,
                 and differing assumptions make it hard to know <strong>which metrics actually matter for <em>your</em> team, context, and goals</strong>.
             </p>
-            <div class="welcome-steps-strip about-steps-strip">
+            <div class="welcome-steps-strip welcome-steps-strip--four about-steps-strip">
                 <div class="welcome-step-item about-step-item">
                     <div class="welcome-step-pill">
                         <span class="welcome-step-num">1</span>
@@ -1021,7 +810,7 @@
                         <span class="welcome-step-num">2</span>
                         <span class="welcome-step-name">Compare Metrics</span>
                     </div>
-                    <p class="welcome-step-desc">Compare frameworks like SPACE vs. DX Core 4, or companies like Microsoft vs. Google, side by side. Spot overlaps, differences, and what others track that you don't.</p>
+                    <p class="welcome-step-desc">Compare your shortlist with peer profiles matching your context. See which metrics they select most often.</p>
                 </div>
                 <span class="welcome-step-arrow">→</span>
                 <div class="welcome-step-item about-step-item">
@@ -1029,7 +818,15 @@
                         <span class="welcome-step-num">3</span>
                         <span class="welcome-step-name">Review &amp; Implement</span>
                     </div>
-                    <p class="welcome-step-desc">Review my shortlist by tracking status, get insights on coverage gaps across frameworks, and export an actionable implementation plan for your team.</p>
+                    <p class="welcome-step-desc">Review your shortlist by tracking status and coverage gaps before building a 90-day roadmap.</p>
+                </div>
+                <span class="welcome-step-arrow">→</span>
+                <div class="welcome-step-item about-step-item">
+                    <div class="welcome-step-pill">
+                        <span class="welcome-step-num">4</span>
+                        <span class="welcome-step-name">Actionable Roadmap</span>
+                    </div>
+                    <p class="welcome-step-desc">Build a 90-day plan tailored to your team's context, with phases, owners, and setup instructions.</p>
                 </div>
             </div>
             <p>The goal is not to measure more, but to <strong>measure more deliberately</strong>. Use the Compass to validate metrics you already track, discover gaps in your current approach, or build an evidence-driven baseline from scratch.</p>
@@ -1038,11 +835,9 @@
 
                 <div class="changelog-entry">
                     <div class="changelog-date">Why we created the Compass</div>
-                    <p>With more than 130 developer experience metrics in circulation across research and industry, the challenge for most teams is not a lack of options. It is knowing which metrics are right for their specific context, maturity, and goals. The Compass helps teams at any stage of their measurement journey:</p>
+                    <p>With more than 130 developer experience metrics in circulation across research and industry, the challenge for a team new to measurement is knowing which metrics fit its context, maturity, and goals:</p>
                     <ul>
-                        <li><strong>New to DevEx measurement.</strong> The guided wizard narrows 130+ metrics down to a manageable first set based on your context, available data, and outcome goals.</li>
-                        <li><strong>Running an existing program.</strong> Map your current metrics to identify dimensional coverage gaps, then benchmark against frameworks like SPACE and DX Core 4 or against what organizations like Google, Microsoft, and Stripe report measuring.</li>
-                        <li><strong>Researchers and dedicated DevEx teams.</strong> The full <a href="https://github.com/HASEL-UZH/DevEx-Metrics-Compass" target="_blank">open-source dataset</a> lets you filter by source (research vs. industry), compare frameworks, and identify understudied dimensions and metrics that may be worth pursuing.</li>
+                    <li>The guided wizard narrows 130+ metrics down to a manageable first set based on your context, available data, and outcome goals.</li>
                     </ul>
                 </div>
 

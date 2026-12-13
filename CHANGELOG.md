@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-12-13 -- Role-specific comparison journeys
+## 2026-12-13 -- Simplified the newcomer journey
 
 Deleted from the newcomer flow:
 - compareMode and the inference of comparison mode from classic selections
@@ -8,6 +8,7 @@ Deleted from the newcomer flow:
 - saved comparisons in step 3 and in exports (records are kept)
 - the original Compass PDF export on step 3
 - shortlist-dependent saved-comparison cleanup, which could only delete other roles' records
+- Practitioner/Researcher entry paths, Skip wizard, Change role, and the quick-question flow; the Newcomer card now leads directly to mandatory profiling
 
 ## 2026-12-09 -- Unified the newcomer journey
 
