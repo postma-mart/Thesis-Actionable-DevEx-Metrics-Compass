@@ -1,30 +1,46 @@
 const BANDWIDTH_TIERS = Object.freeze([
     Object.freeze({
-        key: 'Minimal',
+        key: '4h',
+        hours: 4,
+        label: 'About half a day',
+        cohortKey: 'About half a day',
+        description: 'Metrics that work with little setup and almost no upkeep'
+    }),
+    Object.freeze({
+        key: '8h',
         hours: 8,
-        label: 'Minimal (8h/month)',
-        cohortKey: 'Minimal (8h)',
-        description: 'Prefer metrics that can be collected quickly with little setup or maintenance.'
+        label: 'About one day',
+        cohortKey: 'About one day',
+        description: 'Room to configure a tool or run a short survey'
     }),
     Object.freeze({
-        key: 'Moderate',
+        key: '24h',
         hours: 24,
-        label: 'Moderate (24h/month)',
-        cohortKey: 'Moderate (24h)',
-        description: 'Some capacity is available for combining sources, configuring tools, or running structured surveys.'
+        label: 'About three days',
+        cohortKey: 'About three days',
+        description: 'Room to combine sources and maintain what you set up'
     }),
     Object.freeze({
-        key: 'Dedicated',
+        key: '40h',
         hours: 40,
-        label: 'Dedicated (40+h/month)',
-        cohortKey: 'Dedicated (40h+)',
-        description: 'A team can invest in custom instrumentation, integrations, and ongoing research.'
+        label: 'Five days or more',
+        cohortKey: 'Five days or more',
+        description: 'Room for custom instrumentation and ongoing work'
     })
 ]);
 
+const PROFILE_COHORT_FIELD_MAP = Object.freeze({
+    releaseFrequency: 'cohort_productContext',
+    goal: 'cohort_goal',
+    techLevel: 'cohort_techLevel',
+    teamIntrusion: 'cohort_teamIntrusion',
+    bandwidth: 'cohort_bandwidth',
+    friction: 'cohort_friction'
+});
+
 const COHORT_FIELD_MAP = Object.freeze({
-    teamScale: 'cohort_orgSize',
-    productContext: 'cohort_productContext',
+    orgSize: 'cohort_orgSize',
+    releaseFrequency: 'cohort_productContext',
     goal: 'cohort_goal',
     techLevel: 'cohort_techLevel',
     teamIntrusion: 'cohort_teamIntrusion',
@@ -33,11 +49,6 @@ const COHORT_FIELD_MAP = Object.freeze({
 });
 
 const COHORT_VALUE_MAP = Object.freeze({
-    cohort_orgSize: {
-        Small: '1-50',
-        'Mid-size': '51-250',
-        Enterprise: '251-500'
-    },
     cohort_bandwidth: {
         ...Object.fromEntries(BANDWIDTH_TIERS.flatMap(tier => [
             [tier.key, tier.cohortKey],
@@ -47,9 +58,9 @@ const COHORT_VALUE_MAP = Object.freeze({
 });
 
 function mapProfileToCohortFields(profile = {}) {
-    return Object.entries(COHORT_FIELD_MAP).reduce((mapped, [wizardKey, cohortKey]) => {
+    return Object.entries(PROFILE_COHORT_FIELD_MAP).reduce((mapped, [wizardKey, cohortKey]) => {
         const value = profile[wizardKey] !== undefined ? profile[wizardKey] : profile[cohortKey];
-        if (value !== undefined) {
+        if (value !== undefined && value !== null && value !== '' && value !== 'Not sure') {
             const valueMap = COHORT_VALUE_MAP[cohortKey];
             mapped[cohortKey] = valueMap && valueMap[value] ? valueMap[value] : value;
         }
@@ -58,11 +69,11 @@ function mapProfileToCohortFields(profile = {}) {
 }
 
 function getCohortFieldKey(key) {
-    return COHORT_FIELD_MAP[key] ||
-        Object.values(COHORT_FIELD_MAP).find(cohortKey => cohortKey === `cohort_${key}`);
+    return COHORT_FIELD_MAP[key];
 }
 
 window.COHORT_FIELD_MAP = COHORT_FIELD_MAP;
+window.PROFILE_COHORT_FIELD_MAP = PROFILE_COHORT_FIELD_MAP;
 window.COHORT_VALUE_MAP = COHORT_VALUE_MAP;
 window.BANDWIDTH_TIERS = BANDWIDTH_TIERS;
 window.getCohortFieldKey = getCohortFieldKey;
@@ -78,15 +89,20 @@ window.mapProfileToCohortFields = mapProfileToCohortFields;
  */
 function calculateBenchmark(userProfile, metricId, mockData) {
     const profile = mapProfileToCohortFields(userProfile);
-    const orgSizeField = getCohortFieldKey('teamScale');
-    const productContextField = getCohortFieldKey('productContext');
+    const releaseFrequencyField = getCohortFieldKey('releaseFrequency');
+    const bandwidthField = getCohortFieldKey('bandwidth');
     const goalField = getCohortFieldKey('goal');
-    // TIER 1: Hyper-Specific (Match all 3 dimensions)
-    const tier1Cohort = mockData.filter(user => 
-        user[orgSizeField] === profile[orgSizeField] &&
-        user[productContextField] === profile[productContextField] &&
-        user[goalField] === profile[goalField]
+    const tier1Fields = [releaseFrequencyField, bandwidthField, goalField].filter(field =>
+        profile[field] !== undefined && profile[field] !== ''
     );
+    const matchesProfileDimensions = (user, fields) =>
+        fields.every(field => user[field] === profile[field]);
+    const describeDimensions = fields => fields.length
+        ? fields.map(field => profile[field]).join(' / ')
+        : 'all available profiles';
+
+    // TIER 1: Match release frequency, bandwidth, and goal when available.
+    const tier1Cohort = mockData.filter(user => matchesProfileDimensions(user, tier1Fields));
 
     if (tier1Cohort.length >= 10) {
         const tracked = tier1Cohort.filter(u => u.selected_metric_ids.includes(metricId)).length;
@@ -94,14 +110,15 @@ function calculateBenchmark(userProfile, metricId, mockData) {
         return {
             percentage,
             tier: 1,
-            label: `Tracked by ${percentage}% of matching profiles in the DevEx Compass dataset (${profile[orgSizeField]} ${profile[productContextField]} teams focused on ${profile[goalField]})`
+            label: `Tracked by ${percentage}% of matching profiles in the DevEx Compass dataset (${describeDimensions(tier1Fields)})`
         };
     }
 
-    // TIER 2: Architectural Core (Match Product Context only)
-    const tier2Cohort = mockData.filter(user => 
-        user[productContextField] === profile[productContextField]
-    );
+    // TIER 2: Match release frequency only when that answer is available.
+    const tier2Fields = profile[releaseFrequencyField] !== undefined && profile[releaseFrequencyField] !== ''
+        ? [releaseFrequencyField]
+        : [];
+    const tier2Cohort = mockData.filter(user => matchesProfileDimensions(user, tier2Fields));
 
     if (tier2Cohort.length >= 10) {
         const tracked = tier2Cohort.filter(u => u.selected_metric_ids.includes(metricId)).length;
@@ -109,7 +126,7 @@ function calculateBenchmark(userProfile, metricId, mockData) {
         return {
             percentage,
             tier: 2,
-            label: `Tracked by ${percentage}% of matching profiles in the DevEx Compass dataset (${profile[productContextField]} teams)`
+            label: `Tracked by ${percentage}% of matching profiles in the DevEx Compass dataset (${describeDimensions(tier2Fields)})`
         };
     }
 

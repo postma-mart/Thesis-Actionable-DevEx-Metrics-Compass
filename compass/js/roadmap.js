@@ -146,7 +146,7 @@ function renderRoadmapEmptySlot(type) {
 
 function roadmapBudget() {
     const bandwidth = contextProfilingState && contextProfilingState.answers.bandwidth;
-    return ROADMAP_BUDGETS[bandwidth] || ROADMAP_BUDGETS.Moderate;
+    return ROADMAP_BUDGETS[bandwidth] || ROADMAP_BUDGETS['8h'];
 }
 
 function roadmapCanFit(metric, phaseIndex, placements = roadmapState.placements) {
@@ -844,7 +844,7 @@ function renderRoadmapImplementationMetric(metric) {
 function renderContextRankingCards(rankedMetrics) {
     const answers = completedContextProfileAnswers || contextProfilingState.answers;
     const bandwidthLabel = BANDWIDTH_TIERS.find(tier => tier.key === answers.bandwidth)?.label ||
-        answers.bandwidth ||
+        (answers.bandwidth === CONTEXT_PROFILE_UNSURE_VALUE ? 'Not sure yet' : answers.bandwidth) ||
         'Unknown';
     return rankedMetrics.map((item, index) => {
         const metric = item.metric;
@@ -852,7 +852,7 @@ function renderContextRankingCards(rankedMetrics) {
             const accessibleExplanation = escapeContextHtml(explanation);
             return `<span class="context-ranking-chip ${points > 0 ? 'context-ranking-chip--active' : 'context-ranking-chip--muted'}" title="${accessibleExplanation}" aria-label="${accessibleExplanation}">${label} ${points}/${maximum}</span>`;
         };
-        const totalScoreExplanation = 'Sum of the five components, out of 100.';
+        const totalScoreExplanation = 'Sum of the four components, out of 100.';
         const accessibleTotalScoreExplanation = escapeContextHtml(totalScoreExplanation);
         const mentions = Number(metric.value) || 0;
         return `
@@ -863,10 +863,9 @@ function renderContextRankingCards(rankedMetrics) {
                     <span class="context-ranking-score" title="${accessibleTotalScoreExplanation}" aria-label="${accessibleTotalScoreExplanation}">🎯 ${metric.roadmapScore}/100</span>
                 </div>
                 <div class="context-ranking-chips">
-                    ${scoreChip('Goal', item.breakdown.goal, 35, `35 points if the metric's outcome goal matches your North Star goal. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
-                    ${scoreChip('Friction', item.breakdown.friction, 30, `30 points if the metric's category matches your primary friction area. All or nothing. Your friction area: ${answers.friction || 'Unknown'}. This metric: ${item.cardsortGroup || 'Unknown'}.`)}
-                    ${scoreChip('Type', item.breakdown.type, 15, `15 points if the metric's collection type matches your preference. Awarded in full if you chose Both, or if the metric covers both. Your preference: ${answers.collectionPreference || 'Unknown'}. This metric: ${contextCollectionLabel(item.collectionType)}.`)}
-                    ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your available bandwidth. Minimal bandwidth favours Easy metrics; Dedicated favours Complex ones. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
+                    ${scoreChip('Goal', item.breakdown.goal, 40, `40 points if the metric's outcome goal matches the outcome you want to improve. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
+                    ${scoreChip('Friction', item.breakdown.friction, 40, `40 points if the metric's category matches the main source of pain. All or nothing. Your area: ${answers.friction || 'Unknown'}. This metric: ${item.cardsortGroup || 'Unknown'}.`)}
+                    ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your monthly time. 4h: Easy 10, Moderate 2, Complex 0; 8h: Easy 10, Moderate 3; 24h: Moderate 10, Easy 8, Complex 2; 40h: Complex 10, Moderate 8, Easy 6. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
                     ${scoreChip('Consensus', item.breakdown.consensus, 10, `Up to 10 points based on how widely this metric is used across the companies and frameworks in the catalog, capped at 30 mentions. This metric: ${mentions} mentions.`)}
                 </div>
             </article>

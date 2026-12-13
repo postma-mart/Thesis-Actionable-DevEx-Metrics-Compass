@@ -283,6 +283,10 @@ body {
     line-height: 1.2;
 }
 
+.context-profile-options--odd .context-profile-option:last-child {
+    grid-column: 1 / -1;
+}
+
 .context-ranking-restart-btn {
     font-weight: bold;
     min-width: 180px;
@@ -618,29 +622,8 @@ body {
     width: 100%;
 }
 
-/* Persistent "Exploring as <role>" indicator — doubles as Box 1's title, and is
-   now Box 1's only content, so it gets its own highlighted background again. */
-.role-badge {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: #f4f5ff;
-    border: 1px solid #d0d2f8;
-    border-radius: 8px;
-    padding: 8px 12px;
-    margin: 0 0 16px;
-    font-size: 14px;
-    font-weight: bold;
-    color: #1B1AFF;
-}
-
-.role-badge.hidden {
-    display: none;
-}
-
-/* Groups the right sidepanel into 3 visually distinct boxes: role status/pills/
-   chart coloring, always-visible filters, and the collapsible advanced filters. */
+/* Groups the right sidepanel into visually distinct boxes: chart coloring,
+   always-visible filters, and the collapsible advanced filters. */
 .filters-box {
     width: 100%;
     box-sizing: border-box;
@@ -4920,6 +4903,15 @@ a {
     margin: 0;
 }
 
+.context-gate-notice-actions {
+    display: flex;
+    gap: 16px;
+}
+
+.context-gate-notice-why {
+    line-height: 1.4;
+}
+
 .context-gate-notice button {
     background: none;
     border: 0;
@@ -4928,6 +4920,12 @@ a {
     font: inherit;
     font-weight: 600;
     padding: 0;
+    text-decoration: underline;
+}
+
+.context-gate-notice-why a {
+    color: #1B1AFF;
+    font-weight: 600;
     text-decoration: underline;
 }
 

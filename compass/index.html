@@ -248,7 +248,7 @@
 
                 <!-- Context profiling wizard -->
                 <div id="context-profiling-step" class="wizard-step hidden">
-                    <p class="wizard-step-label" id="context-profiling-progress">Question 1 of 6</p>
+                    <p class="wizard-step-label" id="context-profiling-progress">Question 1 of 7</p>
                     <div id="context-profiling-question"></div>
                     <div class="wizard-nav">
                         <button class="wizard-back-btn" id="context-profiling-back-btn" type="button">&larr; Go back</button>
@@ -264,18 +264,22 @@
                 Exploring DevEx metrics <span id="metrics-count" style="display:none"></span>
             </div>
 
-            <!-- Role status: its own highlighted pill, no outer box (would double up the border) -->
-            <div id="role-badge" class="role-badge hidden">
-                <span>Exploring as <strong id="role-badge-name"></strong></span>
-            </div>
-
             <div id="context-gate-notice" class="context-gate-notice" role="status" hidden>
                 <p id="context-gate-notice-message"></p>
-                <button id="context-gate-toggle" type="button"></button>
+                <div class="context-gate-notice-actions">
+                    <button id="context-gate-toggle" type="button">Show them anyway</button>
+                    <button id="context-gate-why-toggle" type="button" aria-expanded="false" aria-controls="context-gate-why">Why?</button>
+                </div>
+                <div id="context-gate-why" class="context-gate-notice-why" hidden>
+                    <p><strong id="context-gate-setup-count"></strong> need more setup than you chose.</p>
+                    <p><strong id="context-gate-developer-time-count"></strong> need more time from your developers.</p>
+                    <p><strong id="context-gate-both-count"></strong> need both.</p>
+                    <a id="context-gate-edit-profile" href="#">Change your answers</a>
+                </div>
             </div>
             <div id="shared-shortlist-notice" class="shared-shortlist-notice" role="status" hidden></div>
 
-            <!-- Box 2: active filter pills, clear all, keyword search + role-adaptive filters -->
+            <!-- Active filter pills, clear all, keyword search + role-adaptive filters -->
             <div id="key-filters-container" class="filters-box">
             <div class="filters-box-title">Key Filters</div>
 
@@ -475,8 +479,8 @@
                             <select id="benchmark-orgSize" class="company-dropdown" data-cohort-filter="orgSize"></select>
                         </label>
                         <label class="benchmark-filter">
-                            <span>Product context</span>
-                            <select id="benchmark-productContext" class="company-dropdown" data-cohort-filter="productContext"></select>
+                            <span>Release frequency</span>
+                            <select id="benchmark-releaseFrequency" class="company-dropdown" data-cohort-filter="releaseFrequency"></select>
                         </label>
                         <label class="benchmark-filter">
                             <span>Goal</span>
@@ -757,10 +761,9 @@
             <button class="close-button" id="closeRankingHelpBtn">&times;</button>
             <div class="overlay-screen">
                 <h2 id="ranking-help-title">How metrics are ranked</h2>
-                <p>Two filters run before scoring:</p>
+                <p>Capability gates run before scoring:</p>
                 <ul>
-                    <li>Metrics requiring more technical capacity or more team participation than your profile allows are excluded.</li>
-                    <li>AI-related metrics are excluded if you chose not to track AI tools.</li>
+                    <li>Metrics that need more setup or more developer time than you chose are excluded.</li>
                 </ul>
                 <p>Excluded metrics are listed with their reason. Remaining metrics are scored out of 100:</p>
                 <table>
@@ -768,9 +771,8 @@
                         <tr><th>Component</th><th>Max</th><th>How it is awarded</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td>Goal</td><td>35</td><td>All or nothing — the metric's outcome goal matches your North Star goal</td></tr>
-                        <tr><td>Friction</td><td>30</td><td>All or nothing — the metric's category matches your friction area</td></tr>
-                        <tr><td>Type</td><td>15</td><td>All or nothing — the collection type matches your preference, or either side covers both</td></tr>
+                        <tr><td>Goal</td><td>40</td><td>All or nothing — the metric's outcome goal matches the outcome you want to improve</td></tr>
+                        <tr><td>Friction</td><td>40</td><td>All or nothing — the metric's category matches your primary area of pain</td></tr>
                         <tr><td>Bandwidth</td><td>0–10</td><td>Graded — how well the metric's setup effort fits your available monthly time</td></tr>
                         <tr><td>Consensus</td><td>0–10</td><td>Graded — how widely the metric is used across the companies and frameworks in the catalog</td></tr>
                     </tbody>

@@ -150,10 +150,10 @@ function getTopCategoryForMetric(metric) {
 
 // ─── Cohort benchmark comparison ────────────────────────────────────────────
 
-const BENCHMARK_FILTER_KEYS = ['orgSize', 'productContext', 'goal', 'techLevel', 'teamIntrusion', 'bandwidth', 'friction'];
+const BENCHMARK_FILTER_KEYS = ['orgSize', 'releaseFrequency', 'goal', 'techLevel', 'teamIntrusion', 'bandwidth', 'friction'];
 const BENCHMARK_FILTER_LABELS = {
     orgSize: 'Organization size',
-    productContext: 'Product context',
+    releaseFrequency: 'Release frequency',
     goal: 'Goal',
     techLevel: 'Technical capacity',
     teamIntrusion: 'Team participation',
@@ -162,7 +162,7 @@ const BENCHMARK_FILTER_LABELS = {
 };
 let benchmarkFilters = {
     orgSize: '',
-    productContext: '',
+    releaseFrequency: '',
     goal: '',
     techLevel: '',
     teamIntrusion: '',
@@ -220,7 +220,8 @@ function getContextBenchmarkFilters() {
     const profileAnswers = completedContextProfileAnswers || contextProfilingState.answers;
     const mapped = mapProfileToCohortFields(profileAnswers);
     return Object.fromEntries(BENCHMARK_FILTER_KEYS.map(key => {
-        const value = mapped[`cohort_${key}`];
+        const cohortField = getCohortFieldKey(key);
+        const value = cohortField ? mapped[cohortField] : '';
         return [key, Array.isArray(value) ? value[0] || '' : value || ''];
     }));
 }

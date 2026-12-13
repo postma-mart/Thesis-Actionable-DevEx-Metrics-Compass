@@ -2,13 +2,13 @@
 
 ## 2026-12-13 -- Simplified the newcomer journey
 
-Deleted from the newcomer flow:
-- compareMode and the inference of comparison mode from classic selections
-- the classic comparison, its save control and "Clear all filters"
-- saved comparisons in step 3 and in exports (records are kept)
-- the original Compass PDF export on step 3
-- shortlist-dependent saved-comparison cleanup, which could only delete other roles' records
-- Practitioner/Researcher entry paths, Skip wizard, Change role, and the quick-question flow; the Newcomer card now leads directly to mandatory profiling
+
+- One linear journey, one role. Removed the Practitioner and Researcher entry paths, Skip wizard, Change role, the quick-question flow, the classic
+comparison and its saved comparisons, the step 3 Compass PDF export, and
+compareMode. The Newcomer card now leads directly into mandatory profiling.
+- Redesigned the profile around outcome goal, friction, time available, setup willingness, developer participation, AI focus and release frequency, each with a "Not sure" option that never excludes metrics.
+- Replaced the double-counted gate notice with full-catalogue totals, a
+per-reason breakdown and a link back to the profile answers.
 
 ## 2026-12-09 -- Unified the newcomer journey
 

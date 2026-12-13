@@ -116,7 +116,6 @@ function restoreStateFromUrl() {
     if (normalizedRole) {
         currentRole = normalizedRole;
         localStorage.setItem('currentRole', normalizedRole);
-        if (typeof showRoleBadge === 'function') showRoleBadge();
         if (typeof applyRoleFilterLayout === 'function') applyRoleFilterLayout(normalizedRole);
         hadUrlState = true;
     }

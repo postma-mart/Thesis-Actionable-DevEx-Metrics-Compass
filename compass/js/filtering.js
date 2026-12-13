@@ -243,30 +243,43 @@ function getMinMentionsThreshold(percentileFilter) {
     return topN > 0 ? allValues[topN - 1] : 0;
 }
 
-function updateContextGateNotice(gatedMetrics) {
+function updateContextGateNotice(gatedMetrics, totalMetrics) {
     const notice = document.getElementById('context-gate-notice');
     const message = document.getElementById('context-gate-notice-message');
     const toggle = document.getElementById('context-gate-toggle');
-    if (!notice || !message || !toggle) return;
+    const whyToggle = document.getElementById('context-gate-why-toggle');
+    const why = document.getElementById('context-gate-why');
+    const setupCountElement = document.getElementById('context-gate-setup-count');
+    const developerTimeCountElement = document.getElementById('context-gate-developer-time-count');
+    const bothCountElement = document.getElementById('context-gate-both-count');
+    if (!notice || !message || !toggle || !whyToggle || !why ||
+        !setupCountElement || !developerTimeCountElement || !bothCountElement) return;
 
     if (gatedMetrics.length === 0) {
         notice.hidden = true;
+        why.hidden = true;
+        whyToggle.setAttribute('aria-expanded', 'false');
         return;
     }
 
-    const reasonCounts = new Map();
-    gatedMetrics.forEach(({ failures }) => {
-        failures.forEach(reason => reasonCounts.set(reason, (reasonCounts.get(reason) || 0) + 1));
-    });
-    const reasons = [...reasonCounts]
-        .map(([reason, count]) => `${reason} (${count})`)
-        .join('; ');
     const count = gatedMetrics.length;
+    const failsGate = (metric, answerKey) =>
+        metric.failures.some(failure => failure.answerKey === answerKey);
+    const setupCount = gatedMetrics.filter(metric => failsGate(metric, 'techLevel')).length;
+    const developerTimeCount = gatedMetrics.filter(metric => failsGate(metric, 'teamIntrusion')).length;
+    const bothCount = gatedMetrics.filter(metric =>
+        failsGate(metric, 'techLevel') && failsGate(metric, 'teamIntrusion')
+    ).length;
+
+    setupCountElement.textContent = setupCount;
+    developerTimeCountElement.textContent = developerTimeCount;
+    bothCountElement.textContent = bothCount;
     message.textContent = showContextGateExcludedMetrics
-        ? `Showing ${count} metric${count === 1 ? '' : 's'} despite your profile's capability limits: ${reasons}.`
-        : `${count} metric${count === 1 ? '' : 's'} hidden by your profile's capability limits: ${reasons}.`;
+        ? `Showing ${count} of ${totalMetrics} metrics that would otherwise be hidden — they need more setup or more developer time than you chose.`
+        : `${count} of ${totalMetrics} metrics are hidden — they need more setup or more developer time than you chose.`;
     toggle.textContent = showContextGateExcludedMetrics ? 'Hide excluded metrics' : 'Show them anyway';
     toggle.setAttribute('aria-expanded', String(showContextGateExcludedMetrics));
+    whyToggle.setAttribute('aria-expanded', String(!why.hidden));
     notice.hidden = false;
 }
 
@@ -276,7 +289,19 @@ function filterData() {
     const specificCompany = activeFilters.specificCompany;
     const specificFramework = activeFilters.specificFramework;
     const minMentions = getMinMentionsThreshold(activeFilters.minMentions);
-    const gatedMetrics = [];
+    const gateFailuresByMetric = new Map(
+        originalData
+            .filter(item => item.type)
+            .map(item => [
+                item,
+                typeof getExploreContextGateFailureDetails === 'function'
+                    ? getExploreContextGateFailureDetails(item)
+                    : []
+            ])
+    );
+    const gatedMetrics = [...gateFailuresByMetric.entries()]
+        .filter(([, failures]) => failures.length > 0)
+        .map(([metric, failures]) => ({ metric, failures }));
 
     const actualMatchingMetrics = originalData.filter(item => {
         if (!item.type) { return false; }
@@ -298,18 +323,15 @@ function filterData() {
 
         if (!matches) return false;
 
-        const failures = typeof getExploreContextGateFailures === 'function'
-            ? getExploreContextGateFailures(item)
-            : [];
+        const failures = gateFailuresByMetric.get(item) || [];
         if (failures.length > 0) {
-            gatedMetrics.push({ failures });
             if (!showContextGateExcludedMetrics) return false;
         }
 
         return matches;
     });
 
-    updateContextGateNotice(gatedMetrics);
+    updateContextGateNotice(gatedMetrics, gateFailuresByMetric.size);
 
     filteredData = [];
     const includedIds = new Set();
@@ -368,6 +390,14 @@ function filterData() {
 document.getElementById('context-gate-toggle')?.addEventListener('click', () => {
     showContextGateExcludedMetrics = !showContextGateExcludedMetrics;
     filterData();
+});
+
+document.getElementById('context-gate-why-toggle')?.addEventListener('click', () => {
+    const why = document.getElementById('context-gate-why');
+    const toggle = document.getElementById('context-gate-why-toggle');
+    if (!why || !toggle) return;
+    why.hidden = !why.hidden;
+    toggle.setAttribute('aria-expanded', String(!why.hidden));
 });
 
 // Reads a segmented-control filter button's own display text (icon + label)

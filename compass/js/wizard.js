@@ -37,8 +37,6 @@ document.querySelectorAll('.welcome-provenance-tab').forEach(tab => {
 
 let modeChosen = false;
 
-const ROLE_BADGE_LABEL = { [ROLE.NEWCOMER]: 'Newcomer' };
-
 // Restore the single supported journey for existing users. A shared URL without
 // a role still starts at the intro card.
 const saved = localStorage.getItem('clickedMetrics');
@@ -50,7 +48,7 @@ const sharedUrlWithoutRole = urlParams.toString() && !urlParams.has('role');
 if (restoredRole && !sharedUrlWithoutRole) {
     myOverlay.style.display = 'none';
     currentRole = restoredRole;
-    showRoleBadge();
+    persistCurrentRole();
     applyRoleFilterLayout(currentRole);
     modeChosen = false;
 }
@@ -106,7 +104,6 @@ function showExploreStartView() {
     if (reportMissingChartBtn) reportMissingChartBtn.style.display = 'none';
     currentRole = null;
     localStorage.removeItem('currentRole');
-    hideRoleBadge();
     showWizardStep('role-select-step');
     clearAllFilters();
     if (typeof updateStepBar === 'function') updateStepBar();
@@ -147,18 +144,9 @@ function hideExploreStartView() {
     if (leftContainer)  leftContainer.classList.remove('chart-blurred');
 }
 
-// ─── Persistent role badge ────────────────────────────────────────────────────
-
-function showRoleBadge() {
-    document.getElementById('role-badge-name').textContent = ROLE_BADGE_LABEL[currentRole] || '';
-    document.getElementById('role-badge').classList.remove('hidden');
-    // Persisted so a page refresh can restore the same role/filter layout
-    // instead of falling back to the raw, un-curated filter order.
+// Persist the selected role so a refresh restores its filter layout.
+function persistCurrentRole() {
     localStorage.setItem('currentRole', currentRole);
-}
-
-function hideRoleBadge() {
-    document.getElementById('role-badge').classList.add('hidden');
 }
 
 // ─── Wizard step sequencer (embedded in the sidepanel, not a modal) ──────────
@@ -192,129 +180,114 @@ document.querySelectorAll('.role-select-btn').forEach(btn => {
         if (!currentRole) return;
         if (typeof resetCompareToEmpty === 'function') resetCompareToEmpty();
         logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole });
-        showRoleBadge();
+        persistCurrentRole();
         startContextProfiling();
     });
 });
 
 // ─── Context profiling wizard and ranked candidates ─────────────────────────
 
+const CONTEXT_PROFILE_UNSURE_VALUE = 'Not sure';
+
+function contextProfileUnsureOption(description) {
+    return {
+        value: CONTEXT_PROFILE_UNSURE_VALUE,
+        label: 'Not sure yet',
+        description
+    };
+}
+
 const CONTEXT_PROFILE_QUESTIONS = [
     {
-        key: 'teamScale',
-        title: 'What is your team scale?',
-        options: [
-            { value: 'Small', label: 'Small (1-50)', description: 'A compact team where lightweight surveys and existing tool data are usually practical.' },
-            { value: 'Mid-size', label: 'Mid-size (51-500)', description: 'A growing organization that may need consistent definitions across teams and systems.' },
-            { value: 'Enterprise', label: 'Enterprise (500+)', description: 'A large organization where scalable instrumentation and shared governance matter.' }
-        ]
-    },
-    {
-        key: 'productContext',
-        title: 'What is your primary product and delivery context?',
-        options: [
-            {
-                value: 'B2B SaaS / Web Platform',
-                label: 'B2B SaaS / Web Platform',
-                description: 'Cloud-hosted software, frequent deployments, and continuous web-based delivery.'
-            },
-            {
-                value: 'Consumer Mobile App',
-                label: 'Consumer Mobile App',
-                description: 'App store releases, mobile UX focus, and client-side performance considerations.'
-            },
-            {
-                value: 'Regulated Enterprise / On-Premise',
-                label: 'Regulated / On-Premise',
-                description: 'Strict compliance environments, infrequent releases, and customer-hosted deployments.'
-            },
-            {
-                value: 'Embedded / Hardware',
-                label: 'Embedded / Hardware',
-                description: 'Firmware, IoT, hardware dependencies, and constrained release cycles.'
-            }
-        ]
-    },
-    {
-        key: 'bandwidth',
-        title: 'How much bandwidth is available each month?',
-        options: BANDWIDTH_TIERS.map(({ key, label, description }) => ({
-            value: key,
-            label,
-            description
-        }))
-    },
-    {
         key: 'goal',
-        title: 'What is your strategic North Star goal?',
+        title: 'What do you most want to improve?',
         options: [
-            { value: 'Developer Experience', label: 'Developer Experience', description: 'Metrics about developer well-being, satisfaction, flow, focus, tooling friction, and onboarding.' },
-            { value: 'Organizational Effectiveness', label: 'Organizational Effectiveness', description: 'Metrics about delivery throughput, business outcomes, resource efficiency, and team effectiveness.' },
-            { value: 'Product Excellence', label: 'Product Excellence', description: 'Metrics about software quality, reliability, test quality, and customer-facing outcomes.' }
+            { value: 'Developer Experience', label: 'Developer Experience', description: 'Metrics about developer well-being, satisfaction, flow/focus, and tooling friction.' },
+            { value: 'Product Excellence', label: 'Product Excellence', description: 'Metrics about software quality, reliability, and user-facing outcomes.' },
+            { value: 'Organizational Effectiveness', label: 'Organizational Effectiveness', description: 'Metrics about delivery throughput, business outcomes, and resource efficiency.' },
+            { value: CONTEXT_PROFILE_UNSURE_VALUE, label: 'No specific goal, show all metrics.', description: '' }
         ]
     },
     {
         key: 'friction',
-        title: 'What is your primary friction area?',
+        title: 'Where do you experience most friction today?',
         options: [
-            { value: 'Process', label: 'Process', description: 'Planning, workflow, handoffs, approvals, and delivery practices.' },
-            { value: 'Developer Enablement', label: 'Developer Enablement', description: 'Tooling, platforms, documentation, onboarding, and support for developers.' },
-            { value: 'Quality', label: 'Quality', description: 'Defects, testing, reliability, correctness, and confidence in changes.' },
-            { value: 'System', label: 'System', description: 'Build, CI/CD, infrastructure, environments, and system performance.' },
-            { value: 'Team', label: 'Team', description: 'Collaboration, communication, team health, focus, and sustainable ways of working.' },
-            { value: 'Output', label: 'Output', description: 'Production activity, delivery speed, flow, and the amount of work completed.' },
-            { value: 'Business', label: 'Business', description: 'Value, efficiency, investment, revenue, retention, and organizational outcomes.' },
-            { value: 'Customer', label: 'Customer', description: 'User experience, customer impact, adoption, satisfaction, and reported issues.' }
+            { value: 'Process', label: 'Process', description: 'Planning, handoffs, approvals, and how work gets agreed' },
+            { value: 'Developer Enablement', label: 'Developer enablement', description: 'Tooling, documentation, onboarding, and support' },
+            { value: 'Quality', label: 'Quality', description: 'Defects, testing, and confidence in changes' },
+            { value: 'System', label: 'System', description: 'Builds, CI/CD, environments, and performance' },
+            { value: 'Team', label: 'Team', description: 'Collaboration, communication, and sustainable working' },
+            { value: 'Output', label: 'Output', description: 'Delivery speed and the amount of work completed' },
+            { value: 'Business', label: 'Business', description: 'Value, efficiency, and organizational outcomes' },
+            { value: 'Customer', label: 'Customer', description: 'User experience, adoption, and reported issues' },
+            contextProfileUnsureOption('Show metrics across all areas')
+        ]
+    },
+    {
+        key: 'bandwidth',
+        title: 'How much time can you give this each month?',
+        options: [
+            ...BANDWIDTH_TIERS.map(({ key, label, description }) => ({
+                value: key,
+                label,
+                description
+            })),
+            contextProfileUnsureOption('Assume about one day')
         ]
     },
     {
         key: 'techLevel',
-        title: 'What is your team\'s technical capacity for metric tooling?',
+        title: 'How much setup are you willing to take on?',
         options: [
-            { value: 'Low', label: 'Low (Basic)', description: 'We need out-of-the-box solutions with zero custom coding or complex infrastructure setup.' },
-            { value: 'Partial', label: 'Partial (Intermediate)', description: 'We can handle basic API wiring and scripts, but prefer off-the-shelf tools where possible.' },
-            { value: 'High', label: 'High (Advanced)', description: 'We can build custom integrations, data pipelines, and maintain dedicated metric dashboards.' }
+            { value: 'Low', label: 'Nothing to configure', description: 'It has to work with what we already have' },
+            { value: 'Partial', label: 'Some wiring', description: 'We can connect an API or run a script' },
+            { value: 'High', label: 'Whatever it takes', description: 'We can build and maintain integrations and pipelines' },
+            contextProfileUnsureOption("Don't rule anything out")
         ]
     },
     {
         key: 'teamIntrusion',
-        title: 'How much team participation is acceptable?',
+        title: 'How much can you ask of your developers?',
         options: [
-            { value: 'Passive Only', label: 'Passive Only', description: 'Metrics must be collected automatically in the background without interrupting developer workflows.' },
-            { value: 'Light Participation', label: 'Light Participation', description: 'Occasional short surveys, quick Slack polls, or minor tagging in ticket trackers.' },
-            { value: 'Active Collaboration', label: 'Active Collaboration', description: 'The team is willing to do regular interviews, extensive time logging, or structured self-reporting.' }
+            { value: 'Passive Only', label: 'Nothing at all', description: 'Everything is collected automatically in the background' },
+            { value: 'Light Participation', label: 'A few minutes now and then', description: 'A short survey or a quick poll every so often' },
+            { value: 'Active Collaboration', label: 'Regular input', description: 'Interviews, retrospectives, or ongoing self-reporting' },
+            contextProfileUnsureOption("Don't rule anything out")
         ]
     },
     {
-        key: 'collectionPreference',
-        title: 'How do you prefer to collect data?',
+        key: 'aiFocus',
+        title: "What do you want to know about AI's effect on your team?",
         options: [
-            { value: 'Qualitative', label: 'Qualitative', description: 'Learn through surveys, interviews, focus groups, and self-reported developer experience.' },
-            { value: 'Quantitative', label: 'Quantitative', description: 'Use automated signals from repositories, CI/CD, issue trackers, IDEs, and telemetry.' },
-            { value: 'Both', label: 'Both', description: 'Combine behavioral data with the context and explanations people provide.' }
+            { value: 'Impact', label: "Whether it's improving delivery", description: 'Output, speed, and quality since AI tooling arrived', categories: ['Impact'] },
+            { value: 'Utilization', label: "How much it's actually used", description: 'Adoption and usage across the team', categories: ['Utilization'] },
+            { value: 'Cost', label: 'What it costs', description: 'Spend per developer and return on it', categories: ['Cost'] },
+            { value: 'All of it', label: 'All of it', description: "Any metric about AI's role in the team", categories: ['Impact', 'Utilization', 'Cost'] },
+            { value: 'Not measuring AI yet', label: "We're not measuring AI yet", description: 'Skip this', categories: [] }
         ]
     },
     {
-        key: 'trackAi',
-        title: 'Do you want to track AI tools?',
+        key: 'releaseFrequency',
+        title: 'How often do you release to users?',
         options: [
-            { value: 'Yes', label: 'Yes', description: 'Include metrics that measure AI adoption, usage, impact, and cost.' },
-            { value: 'No', label: 'No', description: 'Exclude metrics tagged as AI-related from the ranked candidates.' }
+            { value: 'Several times a week or more', label: 'Several times a week or more', description: 'Continuous delivery, releases as work completes' },
+            { value: 'About weekly', label: 'About weekly', description: 'A regular release cadence' },
+            { value: 'About monthly', label: 'About monthly', description: 'Planned releases on a cycle' },
+            { value: 'Less often, or on request', label: 'Less often, or on request', description: 'Infrequent or customer-triggered releases' },
+            contextProfileUnsureOption("Don't match on release cadence")
         ]
     }
 ];
 
 function createContextProfileAnswers() {
     return {
-        teamScale: '',
-        productContext: '',
-        bandwidth: '',
         goal: '',
         friction: '',
-        collectionPreference: '',
+        bandwidth: '',
         techLevel: '',
         teamIntrusion: '',
-        trackAi: ''
+        aiFocus: '',
+        releaseFrequency: ''
     };
 }
 
@@ -374,18 +347,18 @@ const CONTEXT_PREREQUISITE_GATES = [
     {
         field: 'tech_level',
         answerKey: 'techLevel',
-        label: 'Technical capacity',
+        label: 'Setup',
         levels: ['Low', 'Partial', 'High']
     },
     {
         field: 'team_intrusion',
         answerKey: 'teamIntrusion',
-        label: 'Team participation',
+        label: 'Developer time',
         levels: ['Passive Only', 'Light Participation', 'Active Collaboration']
     }
 ];
 
-function getContextPrerequisiteFailures(metric, answers) {
+function getContextPrerequisiteGateFailures(metric, answers) {
     const catalogMetric = originalData.find(item => String(item.id) === String(metric.id));
     const prerequisites = catalogMetric?.prerequisites || metric.prerequisites || {};
 
@@ -396,36 +369,51 @@ function getContextPrerequisiteFailures(metric, answers) {
         const selectedLevel = gate.levels.indexOf(selected);
 
         return requiredLevel >= 0 && selectedLevel >= 0 && requiredLevel > selectedLevel
-            ? [`${gate.label}: requires ${required}, you selected ${selected}`]
+            ? [{
+                answerKey: gate.answerKey,
+                message: `${gate.label}: requires ${required}, you selected ${selected}`
+            }]
             : [];
     });
 }
 
-function getExploreContextGateFailures(metric) {
+function getContextPrerequisiteFailures(metric, answers) {
+    return getContextPrerequisiteGateFailures(metric, answers).map(failure => failure.message);
+}
+
+function getExploreContextGateFailureDetails(metric) {
     if (currentRole !== ROLE.NEWCOMER || !hasCompletedContextProfile()) return [];
     const answers = completedContextProfileAnswers || contextProfilingState.answers;
-    return getContextPrerequisiteFailures(metric, answers);
+    return getContextPrerequisiteGateFailures(metric, answers);
 }
 
 function contextBandwidthScore(bandwidth, ease) {
     const normalizedEase = String(ease).toLowerCase();
 
-    if (bandwidth === 'Minimal') {
+    if (bandwidth === '4h') {
+        if (normalizedEase === 'easy') return 10;
+        if (normalizedEase === 'moderate') return 2;
+        return 0;
+    }
+
+    if (bandwidth === '8h') {
         if (normalizedEase === 'easy') return 10;
         if (normalizedEase === 'moderate') return 3;
         return 0;
     }
 
-    if (bandwidth === 'Moderate') {
+    if (bandwidth === '24h') {
         if (normalizedEase === 'moderate') return 10;
         if (normalizedEase === 'easy') return 8;
         if (normalizedEase === 'complex') return 2;
         return 0;
     }
 
-    if (normalizedEase === 'complex' || normalizedEase === 'hard') return 10;
-    if (normalizedEase === 'moderate') return 8;
-    if (normalizedEase === 'easy') return 6;
+    if (bandwidth === '40h') {
+        if (normalizedEase === 'complex' || normalizedEase === 'hard') return 10;
+        if (normalizedEase === 'moderate') return 8;
+        if (normalizedEase === 'easy') return 6;
+    }
     return 0;
 }
 
@@ -437,24 +425,15 @@ function scoreContextMetric(metric, answers, parentById) {
         'outcome_goals'
     );
     const cardsortGroup = getContextCardsortGroup(metric, parentById);
-    const collectionType = String(contextMetricField(
-        metric,
-        'dataCollectionType',
-        'Data Collection Type',
-        'data_collection_type',
-        'type'
-    )).toLowerCase();
     const ease = contextMetricField(
         metric,
         'easeOfCollection',
         'Ease of Collection',
         'ease_of_collection'
     );
-    const preference = answers.collectionPreference.toLowerCase();
     const breakdown = {
-        goal: outcomeGoal === answers.goal ? 35 : 0,
-        friction: answers.friction === cardsortGroup ? 30 : 0,
-        type: preference === 'both' || collectionType === 'both' || collectionType === preference ? 15 : 0,
+        goal: outcomeGoal === answers.goal ? 40 : 0,
+        friction: answers.friction === cardsortGroup ? 40 : 0,
         bandwidth: contextBandwidthScore(answers.bandwidth, ease),
         consensus: Math.min(10, Math.round((Number(metric.value) || 0) / 3))
     };
@@ -464,7 +443,6 @@ function scoreContextMetric(metric, answers, parentById) {
         outcomeGoal,
         cardsortGroup,
         ease,
-        collectionType,
         breakdown,
         total: Object.values(breakdown).reduce((sum, value) => sum + value, 0)
     };
@@ -567,17 +545,10 @@ function getContextExcludedMetrics() {
             const scored = scoreContextMetric(metric, answers, parentById);
             if (scored.total > 0) return null;
 
-            // Granular contextual breakdown
             let reason = 'Low Profile Fit';
             let reasonDetail = 'Does not align with your selected goal, friction, or tooling constraints.';
 
-            if (answers.qualQuantPreference && answers.qualQuantPreference !== 'Balanced') {
-                const metricType = contextMetricField(metric, 'dataCollectionType', 'type');
-                if (metricType && metricType !== answers.qualQuantPreference) {
-                    reason = `${metricType} Filtered`;
-                    reasonDetail = `Filtered out because your preference is set to ${answers.qualQuantPreference} metrics.`;
-                }
-            } else if (answers.friction && scored.breakdown?.friction === 0) {
+            if (answers.friction && answers.friction !== CONTEXT_PROFILE_UNSURE_VALUE && scored.breakdown?.friction === 0) {
                 reason = 'Friction Mismatch';
                 reasonDetail = `Does not target your primary friction focus (${answers.friction}).`;
             }
@@ -650,7 +621,7 @@ function renderContextProfilingQuestion() {
 
     questionElement.innerHTML = `
         <h2>${escapeContextHtml(question.title)}</h2>
-        <div class="wizard-options${question.key === 'friction' ? ' context-profile-options--friction' : ''}">
+        <div class="wizard-options${question.key === 'friction' ? ' context-profile-options--friction' : ''}${question.key === 'friction' && question.options.length % 2 === 1 ? ' context-profile-options--odd' : ''}">
             ${question.options.map(option => {
                 const value = typeof option === 'string' ? option : option.value;
                 const label = typeof option === 'string' ? option : option.label;
@@ -703,6 +674,24 @@ function previousContextProfilingQuestion() {
     renderContextProfilingQuestion();
 }
 
+function editContextProfile() {
+    if (currentRole !== ROLE.NEWCOMER || !hasCompletedContextProfile()) return;
+
+    const answers = completedContextProfileAnswers || contextProfilingState.answers;
+    contextProfilingState = {
+        questionIndex: 0,
+        answers: Object.fromEntries(Object.entries(answers).map(([key, value]) => [
+            key,
+            Array.isArray(value) ? [...value] : value
+        ]))
+    };
+    contextProfilingStarted = true;
+    showContextProfilingScreen();
+    document.getElementById('context-profiling-question').innerHTML = '';
+    showWizardStep('context-profiling-step');
+    renderContextProfilingQuestion();
+}
+
 function completeContextProfiling() {
     saveCompletedContextProfile();
     contextProfilingStarted = false;
@@ -735,12 +724,20 @@ function restartContextProfiling() {
     contextExcludedResults = [];
     contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
     currentRole = ROLE.NEWCOMER;
-    showRoleBadge();
+    persistCurrentRole();
     startContextProfiling();
 }
 
 document.getElementById('context-profiling-next-btn').addEventListener('click', nextContextProfilingQuestion);
 document.getElementById('context-profiling-back-btn').addEventListener('click', previousContextProfilingQuestion);
+document.getElementById('context-gate-edit-profile')?.addEventListener('click', event => {
+    event.preventDefault();
+    const why = document.getElementById('context-gate-why');
+    const whyToggle = document.getElementById('context-gate-why-toggle');
+    if (why) why.hidden = true;
+    if (whyToggle) whyToggle.setAttribute('aria-expanded', 'false');
+    editContextProfile();
+});
 
 // ─── Go-back links (shared across role/start-choice/question/company-list steps) ─
 
