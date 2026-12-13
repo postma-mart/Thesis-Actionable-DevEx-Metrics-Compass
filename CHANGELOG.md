@@ -9,6 +9,8 @@ compareMode. The Newcomer card now leads directly into mandatory profiling.
 - Redesigned the profile around outcome goal, friction, time available, setup willingness, developer participation, AI focus and release frequency, each with a "Not sure" option that never excludes metrics.
 - Replaced the double-counted gate notice with full-catalogue totals, a
 per-reason breakdown and a link back to the profile answers.
+- Increased goal scoring, ranked up to three friction priorities, and kept zero-score metrics in recommendations.
+- Added live remaining-metric counts to the setup and developer-participation gate options.
 
 ## 2026-12-09 -- Unified the newcomer journey
 

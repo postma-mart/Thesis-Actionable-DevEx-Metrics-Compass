@@ -238,6 +238,12 @@ body {
     width: 100%;
 }
 
+.context-profile-question-hint {
+    color: #666;
+    font-size: 13px;
+    margin: -4px 0 4px;
+}
+
 #context-profiling-question .wizard-options {
     margin-left: auto;
     margin-right: auto;
@@ -257,6 +263,25 @@ body {
 .context-profile-option-content span {
     color: #666;
     font-size: 13px;
+}
+
+.context-profile-option-rank {
+    align-items: center;
+    background: #1B1AFF;
+    border-radius: 50%;
+    color: #fff;
+    display: inline-flex;
+    flex: 0 0 22px;
+    font-size: 12px;
+    font-weight: 700;
+    height: 22px;
+    justify-content: center;
+    width: 22px;
+}
+
+.context-profile-option:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 .context-profile-options--friction {

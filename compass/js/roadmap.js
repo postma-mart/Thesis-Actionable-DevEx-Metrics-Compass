@@ -332,27 +332,36 @@ function renderContextProfileAnswers() {
     const profileAnswers = completedContextProfileAnswers || contextProfilingState.answers;
     return CONTEXT_PROFILE_QUESTIONS.map((question, index) => {
         const answer = profileAnswers[question.key];
-        const selectedValue = Array.isArray(answer) ? answer[0] : answer;
-        const selectedOption = question.options.find(item =>
-            (typeof item === 'string' ? item : item.value) === selectedValue
-        );
-        const selectedLabel = selectedOption
-            ? (typeof selectedOption === 'string' ? selectedOption : selectedOption.label)
-            : selectedValue;
-        const selectedDescription = selectedOption && typeof selectedOption !== 'string'
-            ? selectedOption.description
-            : '';
+        const selectedValues = Array.isArray(answer) ? answer : answer ? [answer] : [];
+        const selectedAnswers = selectedValues.map(value => {
+            const selectedOption = question.options.find(item =>
+                (typeof item === 'string' ? item : item.value) === value
+            );
+            const selectedLabel = selectedOption
+                ? (typeof selectedOption === 'string' ? selectedOption : selectedOption.label)
+                : value;
+            const selectedDescription = selectedOption && typeof selectedOption !== 'string'
+                ? selectedOption.description
+                : '';
+            const frictionRank = question.key === 'friction' && value !== CONTEXT_PROFILE_UNSURE_VALUE
+                ? selectedValues.filter(item => item !== CONTEXT_PROFILE_UNSURE_VALUE).indexOf(value) + 1
+                : 0;
+            return `
+                <div class="wizard-option-btn context-profile-option active">
+                    ${frictionRank ? `<span class="context-profile-option-rank" aria-label="Priority ${frictionRank}">${frictionRank}</span>` : ''}
+                    <span class="context-profile-option-content">
+                        <strong>${escapeContextHtml(selectedLabel)}</strong>
+                        ${selectedDescription ? `<span>${escapeContextHtml(selectedDescription)}</span>` : ''}
+                    </span>
+                </div>
+            `;
+        }).join('');
         return `
             <section class="wizard-step">
                 <p class="wizard-step-label">Question ${index + 1} of ${CONTEXT_PROFILE_QUESTIONS.length}</p>
                 <h2>${escapeContextHtml(question.title)}</h2>
                 <div class="wizard-options">
-                    <div class="wizard-option-btn context-profile-option active">
-                        <span class="context-profile-option-content">
-                            <strong>${escapeContextHtml(selectedLabel)}</strong>
-                            ${selectedDescription ? `<span>${escapeContextHtml(selectedDescription)}</span>` : ''}
-                        </span>
-                    </div>
+                    ${selectedAnswers}
                 </div>
             </section>
         `;
@@ -855,6 +864,12 @@ function renderContextRankingCards(rankedMetrics) {
         const totalScoreExplanation = 'Sum of the four components, out of 100.';
         const accessibleTotalScoreExplanation = escapeContextHtml(totalScoreExplanation);
         const mentions = Number(metric.value) || 0;
+        const frictionSelections = contextFrictionSelections(answers.friction);
+        const frictionOrdinal = ['first', 'second', 'third'][item.frictionRank - 1];
+        const frictionResult = item.frictionRank
+            ? `Matches ${item.frictionMatch}, your ${frictionOrdinal} friction area (${item.breakdown.friction} points).`
+            : 'Matches none of your selected friction areas (0 points).';
+        const frictionTooltip = `${frictionResult} Your priorities: ${frictionSelections.length ? frictionSelections.join(', ') : 'No specific friction area'}. This metric category: ${item.cardsortGroup || 'Unknown'}.`;
         return `
             <article class="context-ranking-card" data-ranking-metric-id="${escapeContextHtml(metric.id)}" tabindex="0" role="button" aria-label="View details for ${escapeContextHtml(metric.name || 'Unnamed metric')}">
                 <div class="context-ranking-card-header">
@@ -863,8 +878,8 @@ function renderContextRankingCards(rankedMetrics) {
                     <span class="context-ranking-score" title="${accessibleTotalScoreExplanation}" aria-label="${accessibleTotalScoreExplanation}">🎯 ${metric.roadmapScore}/100</span>
                 </div>
                 <div class="context-ranking-chips">
-                    ${scoreChip('Goal', item.breakdown.goal, 40, `40 points if the metric's outcome goal matches the outcome you want to improve. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
-                    ${scoreChip('Friction', item.breakdown.friction, 40, `40 points if the metric's category matches the main source of pain. All or nothing. Your area: ${answers.friction || 'Unknown'}. This metric: ${item.cardsortGroup || 'Unknown'}.`)}
+                    ${scoreChip('Goal', item.breakdown.goal, 45, `45 points if the metric's outcome goal matches the outcome you want to improve. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
+                    ${scoreChip('Friction', item.breakdown.friction, 35, frictionTooltip)}
                     ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your monthly time. 4h: Easy 10, Moderate 2, Complex 0; 8h: Easy 10, Moderate 3; 24h: Moderate 10, Easy 8, Complex 2; 40h: Complex 10, Moderate 8, Easy 6. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
                     ${scoreChip('Consensus', item.breakdown.consensus, 10, `Up to 10 points based on how widely this metric is used across the companies and frameworks in the catalog, capped at 30 mentions. This metric: ${mentions} mentions.`)}
                 </div>

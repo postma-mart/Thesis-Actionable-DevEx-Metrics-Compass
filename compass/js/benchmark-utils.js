@@ -59,7 +59,8 @@ const COHORT_VALUE_MAP = Object.freeze({
 
 function mapProfileToCohortFields(profile = {}) {
     return Object.entries(PROFILE_COHORT_FIELD_MAP).reduce((mapped, [wizardKey, cohortKey]) => {
-        const value = profile[wizardKey] !== undefined ? profile[wizardKey] : profile[cohortKey];
+        const answer = profile[wizardKey] !== undefined ? profile[wizardKey] : profile[cohortKey];
+        const value = wizardKey === 'friction' && Array.isArray(answer) ? answer[0] : answer;
         if (value !== undefined && value !== null && value !== '' && value !== 'Not sure') {
             const valueMap = COHORT_VALUE_MAP[cohortKey];
             mapped[cohortKey] = valueMap && valueMap[value] ? valueMap[value] : value;

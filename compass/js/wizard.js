@@ -211,6 +211,7 @@ const CONTEXT_PROFILE_QUESTIONS = [
     {
         key: 'friction',
         title: 'Where do you experience most friction today?',
+        helperText: 'Pick up to three, most important first.',
         options: [
             { value: 'Process', label: 'Process', description: 'Planning, handoffs, approvals, and how work gets agreed' },
             { value: 'Developer Enablement', label: 'Developer enablement', description: 'Tooling, documentation, onboarding, and support' },
@@ -220,7 +221,7 @@ const CONTEXT_PROFILE_QUESTIONS = [
             { value: 'Output', label: 'Output', description: 'Delivery speed and the amount of work completed' },
             { value: 'Business', label: 'Business', description: 'Value, efficiency, and organizational outcomes' },
             { value: 'Customer', label: 'Customer', description: 'User experience, adoption, and reported issues' },
-            contextProfileUnsureOption('Show metrics across all areas')
+            { value: CONTEXT_PROFILE_UNSURE_VALUE, label: 'No specific friction area, show all metrics', description: '' }
         ]
     },
     {
@@ -282,7 +283,7 @@ const CONTEXT_PROFILE_QUESTIONS = [
 function createContextProfileAnswers() {
     return {
         goal: '',
-        friction: '',
+        friction: [],
         bandwidth: '',
         techLevel: '',
         teamIntrusion: '',
@@ -343,6 +344,13 @@ function getContextCardsortGroup(metric, parentById) {
         : '';
 }
 
+function contextFrictionSelections(value) {
+    const selections = Array.isArray(value) ? value : value ? [value] : [];
+    return selections
+        .filter(selection => selection && selection !== CONTEXT_PROFILE_UNSURE_VALUE)
+        .slice(0, 3);
+}
+
 const CONTEXT_PREREQUISITE_GATES = [
     {
         field: 'tech_level',
@@ -379,6 +387,13 @@ function getContextPrerequisiteGateFailures(metric, answers) {
 
 function getContextPrerequisiteFailures(metric, answers) {
     return getContextPrerequisiteGateFailures(metric, answers).map(failure => failure.message);
+}
+
+function getContextGateRemainingMetricCount(answerKey, value) {
+    const answers = { ...contextProfilingState.answers, [answerKey]: value };
+    return originalData.filter(metric =>
+        metric.type && getContextPrerequisiteFailures(metric, answers).length === 0
+    ).length;
 }
 
 function getExploreContextGateFailureDetails(metric) {
@@ -431,9 +446,13 @@ function scoreContextMetric(metric, answers, parentById) {
         'Ease of Collection',
         'ease_of_collection'
     );
+    const frictionSelections = contextFrictionSelections(answers.friction);
+    const frictionRankIndex = frictionSelections.indexOf(cardsortGroup);
+    const frictionRank = frictionRankIndex >= 0 ? frictionRankIndex + 1 : null;
+    const frictionPoints = frictionRank ? [35, 20, 10][frictionRankIndex] : 0;
     const breakdown = {
-        goal: outcomeGoal === answers.goal ? 40 : 0,
-        friction: answers.friction === cardsortGroup ? 40 : 0,
+        goal: outcomeGoal === answers.goal ? 45 : 0,
+        friction: frictionPoints,
         bandwidth: contextBandwidthScore(answers.bandwidth, ease),
         consensus: Math.min(10, Math.round((Number(metric.value) || 0) / 3))
     };
@@ -443,6 +462,8 @@ function scoreContextMetric(metric, answers, parentById) {
         outcomeGoal,
         cardsortGroup,
         ease,
+        frictionRank,
+        frictionMatch: frictionRank ? frictionSelections[frictionRankIndex] : '',
         breakdown,
         total: Object.values(breakdown).reduce((sum, value) => sum + value, 0)
     };
@@ -503,7 +524,6 @@ function rankContextMetrics() {
         ))
         .filter(metric => getContextPrerequisiteFailures(metric, answers).length === 0)
         .map(metric => scoreContextMetric(metric, answers, parentById))
-        .filter(item => item.total > 0)
         .sort((left, right) =>
             right.total - left.total ||
             (Number(right.metric.value) || 0) - (Number(left.metric.value) || 0) ||
@@ -513,7 +533,6 @@ function rankContextMetrics() {
 
 function getContextExcludedMetrics() {
     const answers = contextProfilingState.answers;
-    const parentById = new Map(originalData.map(item => [String(item.id), item]));
     const candidates = getContextMetricCandidates();
 
     return candidates
@@ -542,22 +561,7 @@ function getContextExcludedMetrics() {
                 };
             }
 
-            const scored = scoreContextMetric(metric, answers, parentById);
-            if (scored.total > 0) return null;
-
-            let reason = 'Low Profile Fit';
-            let reasonDetail = 'Does not align with your selected goal, friction, or tooling constraints.';
-
-            if (answers.friction && answers.friction !== CONTEXT_PROFILE_UNSURE_VALUE && scored.breakdown?.friction === 0) {
-                reason = 'Friction Mismatch';
-                reasonDetail = `Does not target your primary friction focus (${answers.friction}).`;
-            }
-
-            return {
-                ...scored,
-                reason,
-                reasonDetail
-            };
+            return null;
         })
         .filter(Boolean);
 }
@@ -611,28 +615,46 @@ function startContextProfiling() {
 function renderContextProfilingQuestion() {
     const question = CONTEXT_PROFILE_QUESTIONS[contextProfilingState.questionIndex];
     const selected = contextProfilingState.answers[question.key];
-    const selectedValues = [selected];
+    const isFrictionQuestion = question.key === 'friction';
+    const selectedValues = Array.isArray(selected) ? selected : selected ? [selected] : [];
+    const selectedFrictionCount = selectedValues.filter(value =>
+        value !== CONTEXT_PROFILE_UNSURE_VALUE
+    ).length;
     const questionElement = document.getElementById('context-profiling-question');
 
     document.getElementById('context-profiling-progress').textContent =
         `Question ${contextProfilingState.questionIndex + 1} of ${CONTEXT_PROFILE_QUESTIONS.length}`;
-    document.getElementById('context-profiling-next-btn').style.display = 'none';
+    document.getElementById('context-profiling-next-btn').style.display =
+        isFrictionQuestion && selectedValues.length > 0 ? '' : 'none';
     document.getElementById('context-profiling-back-btn').disabled = false;
 
     questionElement.innerHTML = `
         <h2>${escapeContextHtml(question.title)}</h2>
+        ${question.helperText ? `<p class="context-profile-question-hint">${escapeContextHtml(question.helperText)}</p>` : ''}
         <div class="wizard-options${question.key === 'friction' ? ' context-profile-options--friction' : ''}${question.key === 'friction' && question.options.length % 2 === 1 ? ' context-profile-options--odd' : ''}">
             ${question.options.map(option => {
                 const value = typeof option === 'string' ? option : option.value;
                 const label = typeof option === 'string' ? option : option.label;
                 const description = typeof option === 'string' ? '' : option.description;
                 const isSelected = selectedValues.includes(value);
+                const selectionRank = isFrictionQuestion && isSelected && value !== CONTEXT_PROFILE_UNSURE_VALUE
+                    ? selectedValues.filter(item => item !== CONTEXT_PROFILE_UNSURE_VALUE).indexOf(value) + 1
+                    : 0;
+                const isDisabled = isFrictionQuestion &&
+                    selectedFrictionCount >= 3 &&
+                    !isSelected &&
+                    value !== CONTEXT_PROFILE_UNSURE_VALUE;
+                const gateCount = ['techLevel', 'teamIntrusion'].includes(question.key)
+                    ? getContextGateRemainingMetricCount(question.key, value)
+                    : null;
                 return `
-                <button type="button" class="wizard-option-btn context-profile-option${isSelected ? ' active' : ''}" data-context-answer="${escapeContextHtml(value)}">
+                <button type="button" class="wizard-option-btn context-profile-option${isSelected ? ' active' : ''}" data-context-answer="${escapeContextHtml(value)}"${isFrictionQuestion ? ` aria-pressed="${isSelected}"` : ''}${isDisabled ? ' disabled' : ''}>
+                    ${selectionRank ? `<span class="context-profile-option-rank" aria-label="Priority ${selectionRank}">${selectionRank}</span>` : ''}
                     <span class="context-profile-option-content">
                         <strong>${escapeContextHtml(label)}</strong>
                         ${description ? `<span>${escapeContextHtml(description)}</span>` : ''}
                     </span>
+                    ${gateCount !== null ? `<span class="wizard-option-count">${gateCount} remain</span>` : ''}
                 </button>
                 `;
             }).join('')}
@@ -642,6 +664,21 @@ function renderContextProfilingQuestion() {
     questionElement.querySelectorAll('[data-context-answer]').forEach(button => {
         button.addEventListener('click', () => {
             const value = button.dataset.contextAnswer;
+            if (isFrictionQuestion) {
+                const current = contextProfilingState.answers.friction;
+                const selections = Array.isArray(current) ? [...current] : current ? [current] : [];
+                if (value === CONTEXT_PROFILE_UNSURE_VALUE) {
+                    contextProfilingState.answers.friction = [CONTEXT_PROFILE_UNSURE_VALUE];
+                } else if (selections.includes(value)) {
+                    contextProfilingState.answers.friction = selections.filter(item => item !== value);
+                } else {
+                    const selectedAreas = selections.filter(item => item !== CONTEXT_PROFILE_UNSURE_VALUE);
+                    if (selectedAreas.length >= 3) return;
+                    contextProfilingState.answers.friction = [...selectedAreas, value];
+                }
+                renderContextProfilingQuestion();
+                return;
+            }
             contextProfilingState.answers[question.key] = value;
             button.classList.add('active');
             nextContextProfilingQuestion();
@@ -652,7 +689,7 @@ function renderContextProfilingQuestion() {
 function nextContextProfilingQuestion() {
     const question = CONTEXT_PROFILE_QUESTIONS[contextProfilingState.questionIndex];
     const answer = contextProfilingState.answers[question.key];
-    if (!answer) return;
+    if (Array.isArray(answer) ? answer.length === 0 : !answer) return;
 
     if (contextProfilingState.questionIndex === CONTEXT_PROFILE_QUESTIONS.length - 1) {
         completeContextProfiling();
@@ -713,6 +750,8 @@ function renderContextRanking() {
         breakdown: item.breakdown,
         outcomeGoal: item.outcomeGoal,
         cardsortGroup: item.cardsortGroup,
+        frictionRank: item.frictionRank,
+        frictionMatch: item.frictionMatch,
         ease: item.ease,
         collectionType: item.collectionType
     }));
