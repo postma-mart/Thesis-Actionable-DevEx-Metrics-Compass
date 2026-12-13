@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-13 -- Role-specific comparison journeys
+
+Deleted from the newcomer flow:
+- compareMode and the inference of comparison mode from classic selections
+- the classic comparison, its save control and "Clear all filters"
+- saved comparisons in step 3 and in exports (records are kept)
+- the original Compass PDF export on step 3
+- shortlist-dependent saved-comparison cleanup, which could only delete other roles' records
+
 ## 2026-12-09 -- Unified the newcomer journey
 
 - Moved context profiling before the four-step journey and removed the newcomer shortcuts to the roadmap.

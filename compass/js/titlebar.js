@@ -148,8 +148,12 @@ function updateStepBar() {
                 : `Showing ${shownMetrics} of ${totalMetrics} metrics`;
             if (sepCount) sepCount.style.display = '';
         } else if (currentStep === STEP.COMPARE) {
-            const isComparing = compareState && compareState.leftValue !== 'all' && compareState.rightValue !== 'all';
-            if (isComparing) {
+            const isComparing = currentRole !== ROLE.NEWCOMER &&
+                compareState && compareState.leftValue !== 'all' && compareState.rightValue !== 'all';
+            if (currentRole === ROLE.NEWCOMER) {
+                countEl.textContent = '';
+                if (sepCount) sepCount.style.display = 'none';
+            } else if (isComparing) {
                 const leftSet  = new Set((typeof filterMetricsByDimension === 'function'
                     ? filterMetricsByDimension(compareState.leftType,  compareState.leftValue)
                     : []).map(m => m.id));
@@ -220,6 +224,7 @@ function getStepHint(hasShortlist) {
         return 'Filter to your context, then mark what you track or plan to track';
     }
     if (currentStep === STEP.COMPARE) {
+        if (currentRole === ROLE.NEWCOMER) return 'See which metrics peers matching your profile select most often';
         if (isComparing) return 'Compare profiles and mark metrics you already track or plan to track';
         return 'Select two profiles to compare using the controls on the right';
     }

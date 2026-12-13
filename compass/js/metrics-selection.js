@@ -46,7 +46,10 @@ function clearAllClickedMetrics() {
     saveClickedMetricsToLocalStorage();
     logEvent(TELEMETRY.SHORTLIST_CLEARED, { previousCount: prevCount, currentStep });
     if (typeof invalidateRoadmapConfirmation === 'function') invalidateRoadmapConfirmation();
-    if (typeof clearShortlistDependentSavedComparisons === 'function') clearShortlistDependentSavedComparisons();
+    if (currentRole !== ROLE.NEWCOMER &&
+        typeof clearShortlistDependentSavedComparisons === 'function') {
+        clearShortlistDependentSavedComparisons();
+    }
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
     if (typeof syncShortlistOptionVisibility === 'function') syncShortlistOptionVisibility();

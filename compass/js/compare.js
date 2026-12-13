@@ -170,17 +170,22 @@ let benchmarkFilters = {
     friction: ''
 };
 let benchmarkFiltersChangedByUser = false;
-let compareMode = 'none';
 
 function updateCompareControlVisibility() {
     const comparisonControls = document.getElementById('comparison-controls');
     const benchmarkControls = document.querySelector('.benchmark-comparison-section');
-    if (comparisonControls) comparisonControls.style.display = compareMode === 'benchmark' ? 'none' : '';
-    if (benchmarkControls) benchmarkControls.style.display = compareMode === 'comparison' ? 'none' : '';
-    if (compareMode === 'none') {
-        document.querySelectorAll('.compare-presets .compare-preset-btn')
-            .forEach(button => button.classList.remove('compare-preset-btn--active'));
-    }
+    const comparisonTitle = document.getElementById('compare-panel-title');
+    const comparisonDescription = document.getElementById('compare-panel-description-text');
+    const isNewcomer = currentRole === ROLE.NEWCOMER;
+
+    if (comparisonControls) comparisonControls.hidden = isNewcomer;
+    if (benchmarkControls) benchmarkControls.hidden = !isNewcomer;
+    if (comparisonTitle) comparisonTitle.textContent = isNewcomer
+        ? 'Benchmark against peers'
+        : 'Compare two sets of DevEx metrics';
+    if (comparisonDescription) comparisonDescription.textContent = isNewcomer
+        ? 'See which metrics peers matching your context select most often.'
+        : 'Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.';
 }
 
 function resetBenchmarkFilters() {
@@ -189,36 +194,13 @@ function resetBenchmarkFilters() {
     });
 }
 
-function activateComparisonMode() {
-    compareMode = 'comparison';
-    resetBenchmarkFilters();
-    updateCompareControlVisibility();
-    refreshBenchmarkControls();
-}
-
-function activateBenchmarkMode() {
-    compareMode = 'benchmark';
-    resetCustomComparison();
-    document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
-    updateCompareControlVisibility();
-}
-
-function resetCompareModes() {
-    compareMode = 'none';
-    resetBenchmarkFilters();
-    resetCustomComparison();
-    document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
-    updateCompareControlVisibility();
-    refreshBenchmarkControls();
-}
-
 function resetCompareToEmpty() {
-    compareMode = 'none';
     resetBenchmarkFilters();
     resetCustomComparison();
     syncShortlistOptionVisibility();
-    updateCompareControlVisibility();
+    document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
     refreshBenchmarkControls();
+    updateCompareControlVisibility();
 }
 
 function hasCompletedContextProfile() {
@@ -273,12 +255,15 @@ function getBenchmarkFilterOptions(key) {
 }
 
 function applyBenchmarkContext() {
+    if (currentRole !== ROLE.NEWCOMER) return;
     const contextFilters = getContextBenchmarkFilters();
     if (!contextFilters) return;
     BENCHMARK_FILTER_KEYS.forEach(key => { benchmarkFilters[key] = contextFilters[key]; });
     benchmarkFiltersChangedByUser = false;
-    activateBenchmarkMode();
+    resetCustomComparison();
+    document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
     refreshBenchmarkControls();
+    updateCompareControlVisibility();
 }
 
 function refreshBenchmarkControls() {
@@ -429,14 +414,9 @@ function renderDiffView() {
     const diffView = document.getElementById('diff-view');
     if (!diffView) return;
 
-    const { leftValue, rightValue } = compareState;
-    if (compareMode === 'none' && leftValue !== 'all' && rightValue !== 'all') {
-        compareMode = 'comparison';
-    }
-
+    updateCompareControlVisibility();
     const sortWrapper = document.getElementById('compare-sort-group-wrapper');
-    if (compareMode === 'benchmark') {
-        updateCompareControlVisibility();
+    if (currentRole === ROLE.NEWCOMER) {
         refreshBenchmarkControls();
         renderBenchmarkResults();
         updateCompareSummary(null);
@@ -445,10 +425,10 @@ function renderDiffView() {
         return;
     }
 
+    const { leftValue, rightValue } = compareState;
     const { leftType, rightType } = compareState;
     const bothSelected = leftValue !== 'all' && rightValue !== 'all';
-    if (compareMode !== 'comparison' || !bothSelected) {
-        updateCompareControlVisibility();
+    if (!bothSelected) {
         document.getElementById('diff-view').innerHTML = '<div class="centered-message">Choose what you want to compare →</div>';
         updateCompareSummary(null);
         if (sortWrapper) sortWrapper.style.display = 'none';
@@ -457,7 +437,6 @@ function renderDiffView() {
     }
 
     if (sortWrapper) sortWrapper.style.display = '';
-    updateCompareControlVisibility();
 
     const leftMetrics  = filterMetricsByDimension(leftType,  leftValue);
     const rightMetrics = filterMetricsByDimension(rightType, rightValue);
@@ -604,6 +583,7 @@ function saveSavedComparisonsToLocalStorage() {
 }
 
 function clearShortlistDependentSavedComparisons() {
+    if (currentRole !== ROLE.PRACTITIONER && currentRole !== ROLE.RESEARCHER) return;
     if (!savedComparisonsLoaded) {
         clearShortlistComparisonsOnLoad = true;
         return;
@@ -652,6 +632,7 @@ function loadSavedComparisonsFromLocalStorage() {
 }
 
 function saveCurrentComparison() {
+    if (currentRole === ROLE.NEWCOMER) return;
     const { leftType, leftValue, rightType, rightValue } = compareState;
     if (leftValue === 'all' || rightValue === 'all') return;
 
@@ -687,6 +668,11 @@ function updateSaveButton() {
     const btn     = document.getElementById('btn-save-comparison');
     const badge   = document.getElementById('compare-save-badge');
     if (!section || !btn || !badge) return;
+
+    if (currentRole === ROLE.NEWCOMER) {
+        section.style.display = 'none';
+        return;
+    }
 
     const { leftValue, rightValue, leftType, rightType } = compareState;
     const bothSelected = leftValue !== 'all' && rightValue !== 'all';
@@ -920,7 +906,8 @@ function initCompareControls() {
     }
 
     function onTypeChange(typeEl, valueEl, side) {
-        activateComparisonMode();
+        resetBenchmarkFilters();
+        refreshBenchmarkControls();
         compareState[side + 'Type'] = typeEl.value;
         populateValueDropdown(valueEl, typeEl.value, 'all');
         if (typeEl.value === 'shortlist') {
@@ -943,7 +930,8 @@ function initCompareControls() {
     }
 
     function onValueChange(valueEl, side) {
-        activateComparisonMode();
+        resetBenchmarkFilters();
+        refreshBenchmarkControls();
         compareState[side + 'Value'] = valueEl.value;
         clearPresetHighlight();
         renderDiffView();
@@ -967,7 +955,8 @@ function initCompareControls() {
         select.addEventListener('change', () => {
             benchmarkFilters[key] = select.value;
             benchmarkFiltersChangedByUser = true;
-            activateBenchmarkMode();
+            resetCustomComparison();
+            document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
             renderDiffView();
         });
     });
@@ -975,8 +964,9 @@ function initCompareControls() {
     const clearBenchmarkFilters = document.getElementById('benchmark-clear-filters');
     if (clearBenchmarkFilters) {
         clearBenchmarkFilters.addEventListener('click', () => {
+            if (currentRole === ROLE.NEWCOMER) return;
             benchmarkFiltersChangedByUser = true;
-            resetCompareModes();
+            resetCompareToEmpty();
             renderDiffView();
         });
     }
@@ -1036,7 +1026,7 @@ function applyComparePreset(leftType, leftValue, rightType, rightValue) {
         compareState.rightType === rightType &&
         compareState.rightValue === rightValue;
     if (isActive) {
-        resetCompareModes();
+        resetCompareToEmpty();
         renderDiffView();
         updateSaveButton();
         if (typeof updateStepBar === 'function') updateStepBar();
@@ -1052,7 +1042,8 @@ function applyComparePreset(leftType, leftValue, rightType, rightValue) {
     populateValueDropdown(rvEl, rightType, rightValue);
     compareState.leftValue  = leftValue;
     compareState.rightValue = rightValue;
-    activateComparisonMode();
+    resetBenchmarkFilters();
+    refreshBenchmarkControls();
 
     // Highlight active preset
     document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(b => b.classList.remove('compare-preset-btn--active'));

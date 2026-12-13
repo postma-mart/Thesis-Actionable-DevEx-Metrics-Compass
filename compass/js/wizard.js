@@ -312,6 +312,9 @@ document.querySelectorAll('.role-select-btn').forEach(btn => {
     btn.addEventListener('click', function () {
         currentRole = this.dataset.role;
         resetWizardAnswers();
+        if (currentRole === ROLE.NEWCOMER && typeof resetCompareToEmpty === 'function') {
+            resetCompareToEmpty();
+        }
         logEvent(TELEMETRY.WIZARD_STARTED, { role: currentRole });
         showRoleBadge();
         if (currentRole === ROLE.NEWCOMER) {
@@ -804,9 +807,6 @@ function startContextProfiling() {
     if (currentRole !== ROLE.NEWCOMER) return;
     contextProfilingStarted = true;
     if (typeof resetRoadmapState === 'function') resetRoadmapState();
-    if (typeof clearShortlistDependentSavedComparisons === 'function') {
-        clearShortlistDependentSavedComparisons();
-    }
     completedContextProfileAnswers = null;
     contextRankingResults = [];
     contextExcludedResults = [];

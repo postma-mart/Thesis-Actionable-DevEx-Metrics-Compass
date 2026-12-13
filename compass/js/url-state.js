@@ -40,13 +40,15 @@ function serializeStateToParams() {
     const keyword = keywordEl ? keywordEl.value.trim() : '';
     if (keyword) params.set('q', keyword);
 
-    if (compareState.leftValue !== 'all') {
-        params.set('leftType', compareState.leftType);
-        params.set('leftValue', compareState.leftValue);
-    }
-    if (compareState.rightValue !== 'all') {
-        params.set('rightType', compareState.rightType);
-        params.set('rightValue', compareState.rightValue);
+    if (currentRole !== ROLE.NEWCOMER) {
+        if (compareState.leftValue !== 'all') {
+            params.set('leftType', compareState.leftType);
+            params.set('leftValue', compareState.leftValue);
+        }
+        if (compareState.rightValue !== 'all') {
+            params.set('rightType', compareState.rightType);
+            params.set('rightValue', compareState.rightValue);
+        }
     }
 
     if (openMetricId) params.set('specificMetric', openMetricId);
@@ -163,6 +165,7 @@ function restoreStateFromUrl() {
     }
 
     function restoreCompareSide(side) {
+        if (currentRole === ROLE.NEWCOMER) return;
         const type = params.get(`${side}Type`);
         const value = params.get(`${side}Value`);
         if (!type || !value || !COMPARE_URL_TYPES.includes(type)) return;

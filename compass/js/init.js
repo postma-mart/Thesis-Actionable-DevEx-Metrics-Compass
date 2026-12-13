@@ -56,7 +56,6 @@ anychart.onDocumentReady(function() {
         if (restartNewcomerWizard) {
             modeChosen = false;
             resetRoadmapState();
-            clearShortlistDependentSavedComparisons();
             myOverlay.style.display = 'none';
             showExploreStartView();
         }

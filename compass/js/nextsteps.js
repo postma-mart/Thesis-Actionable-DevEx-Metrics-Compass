@@ -42,16 +42,20 @@ function renderNextStepsView() {
     }
 
     // Update export button state
+    const canExportCompassPdf = currentRole === ROLE.PRACTITIONER || currentRole === ROLE.RESEARCHER;
+    const hasExportableComparisons = canExportCompassPdf &&
+        savedComparisons && savedComparisons.length > 0;
     const exportBtn = document.getElementById('download-pdf-nextsteps');
     if (exportBtn) {
-        const canExport = hasAny || (savedComparisons && savedComparisons.length > 0);
+        const canExport = hasAny || hasExportableComparisons;
+        exportBtn.hidden = !canExportCompassPdf;
         exportBtn.disabled = !canExport;
         exportBtn.style.opacity = canExport ? '' : '0.5';
     }
 
     const jsonExportBtn = document.getElementById('download-json-nextsteps');
     if (jsonExportBtn) {
-        const canExport = hasAny || (savedComparisons && savedComparisons.length > 0);
+        const canExport = hasAny || hasExportableComparisons;
         jsonExportBtn.disabled = !canExport;
         jsonExportBtn.style.opacity = canExport ? '' : '0.5';
     }
@@ -183,7 +187,7 @@ function renderSavedComparisons() {
     const el = document.getElementById('ns-saved-comparisons');
     if (!el) return;
 
-    if (!savedComparisons || savedComparisons.length === 0) {
+    if (currentRole === ROLE.NEWCOMER || !savedComparisons || savedComparisons.length === 0) {
         el.style.display = 'none';
         el.innerHTML = '';
         return;
@@ -530,6 +534,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const downloadPdfBtn = document.getElementById('download-pdf-nextsteps');
     if (downloadPdfBtn) {
         downloadPdfBtn.addEventListener('click', () => {
+            if (currentRole !== ROLE.PRACTITIONER && currentRole !== ROLE.RESEARCHER) return;
             const capturingCount = clickedMetrics.filter(m => m.collectionStatus === 'capturing').length;
             const plannedCount   = clickedMetrics.filter(m => m.collectionStatus === 'planning').length;
             logEvent(TELEMETRY.EXPORT_PDF, { shortlistCount: clickedMetrics.length, capturingCount, plannedCount, metrics: clickedMetrics.map(m => ({ id: m.id, status: m.collectionStatus })) });

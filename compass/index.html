@@ -620,12 +620,11 @@
 
             <!-- Step 2: Compare controls panel -->
             <div id="compare-panel" class="compare-panel" style="display:none">
-                <div class="controls-title">Compare two sets of DevEx metrics</div>
-                <div class="filter-description">Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.<br /><a href="#" class="compare-report-link" onclick="event.preventDefault(); window.openReportMetricOverlay('missing_metric', null)">Report something missing</a></div>
-
-                <button id="benchmark-clear-filters" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-clear-filters-btn" type="button"><span aria-hidden="true">🔄</span> Clear all filters</button>
+                <div class="controls-title" id="compare-panel-title">Compare two sets of DevEx metrics</div>
+                <div class="filter-description"><span id="compare-panel-description-text">Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.</span><br /><a href="#" class="compare-report-link" onclick="event.preventDefault(); window.openReportMetricOverlay('missing_metric', null)">Report something missing</a></div>
 
                 <div id="comparison-controls">
+                    <button id="benchmark-clear-filters" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-clear-filters-btn" type="button"><span aria-hidden="true">🔄</span> Clear all filters</button>
                     <div class="filter-group-label compare-section-title">Quick Comparisons</div>
                     <div class="compare-presets">
                     <button class="compare-preset-btn" data-left-type="shortlist" data-left-value="shortlist" data-right-type="company" data-right-value="GitHub">My Shortlist vs GitHub</button>
@@ -730,7 +729,7 @@
                     <div class="controls-title controls-title--download">Export metrics &amp; implement your plan</div>
                     <div class="filter-description">Export or share your selection when you're ready.</div>
                     <div id="nextsteps-actions" class="nextsteps-actions nextsteps-actions--row">
-                        <button class="download-csv-button ns-btn-export" id="download-pdf-nextsteps" title="Download an actionable PDF report of your shortlisted metrics and saved comparisons">📄 Export PDF report</button>
+                        <button class="download-csv-button ns-btn-export" id="download-pdf-nextsteps" title="Download an actionable PDF report of your shortlisted metrics and saved comparisons" hidden>📄 Export PDF report</button>
                         <button class="clear-all-metrics ns-btn-clear" id="download-json-nextsteps" title="Save your selection as a JSON file — can be re-imported later via &quot;Start with a predefined list&quot;">📤 Export JSON</button>
                         <button class="clear-all-metrics ns-btn-clear" id="copy-shortlist-link-nextsteps" title="Copy a link that lets someone else load your shortlist">🔗 Copy shareable link</button>
                         <button class="clear-all-metrics ns-btn-clear" id="clear-all-metrics-nextsteps" title="Remove every metric from your shortlist">🗑️ Clear shortlist</button>

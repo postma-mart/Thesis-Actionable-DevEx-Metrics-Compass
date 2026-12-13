@@ -415,7 +415,9 @@ function buildPdfHtml(capturing, planned, chips, uzhUri, haselUri, compassUri, c
 // ─── Entry point ──────────────────────────────────────────────────────────────
 
 async function downloadPdf() {
-    if ((!clickedMetrics || clickedMetrics.length === 0) && (!savedComparisons || savedComparisons.length === 0)) return;
+    if (currentRole !== ROLE.PRACTITIONER && currentRole !== ROLE.RESEARCHER) return;
+    const comparisons = savedComparisons || [];
+    if ((!clickedMetrics || clickedMetrics.length === 0) && comparisons.length === 0) return;
 
     const btn = document.getElementById('download-pdf-nextsteps');
     if (btn) { btn.disabled = true; btn.textContent = 'Generating…'; }
@@ -436,7 +438,7 @@ async function downloadPdf() {
 
         const chips = buildInsights([...capturing, ...planned]);
         const hasShortlist = c => c.leftType === 'shortlist' || c.rightType === 'shortlist';
-        const orderedComparisons = [...savedComparisons].sort((a, b) => hasShortlist(b) - hasShortlist(a));
+        const orderedComparisons = [...comparisons].sort((a, b) => hasShortlist(b) - hasShortlist(a));
         const html  = buildPdfHtml(capturing, planned, chips, uzhUri, haselUri, compassUri, orderedComparisons);
 
         const win = window.open('', '_blank');
