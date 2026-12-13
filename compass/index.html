@@ -424,7 +424,7 @@
             <!-- Step 2: Compare controls panel -->
             <div id="compare-panel" class="compare-panel" style="display:none">
                 <div class="controls-title" id="compare-panel-title">Compare two sets of DevEx metrics</div>
-                <div class="filter-description"><span id="compare-panel-description-text">Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.</span><br /><a href="#" class="compare-report-link" onclick="event.preventDefault(); window.openReportMetricOverlay('missing_metric', null)">Report something missing</a></div>
+                <div class="filter-description"><span id="compare-panel-description-text">Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.</span></div>
 
                 <div id="comparison-controls" hidden>
                     <button id="benchmark-clear-filters" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-clear-filters-btn" type="button"><span aria-hidden="true">🔄</span> Clear all filters</button>
@@ -470,17 +470,15 @@
                 </div>
 
                 <div class="filter-group benchmark-comparison-section">
-                    <div class="filter-group-label compare-section-title">Benchmark Comparison</div>
-                    <div class="filter-description benchmark-description">Filter peer profiles in the DevEx Compass dataset to see which metrics they select most often.</div>
                     <button id="benchmark-reset-context" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-context-btn" type="button" hidden>Reset to my context</button>
                     <div class="benchmark-filters" id="benchmark-filters">
                         <label class="benchmark-filter">
-                            <span>Organization size</span>
-                            <select id="benchmark-orgSize" class="company-dropdown" data-cohort-filter="orgSize"></select>
-                        </label>
-                        <label class="benchmark-filter">
                             <span>Release frequency</span>
                             <select id="benchmark-releaseFrequency" class="company-dropdown" data-cohort-filter="releaseFrequency"></select>
+                        </label>
+                        <label class="benchmark-filter">
+                            <span>Monthly bandwidth</span>
+                            <select id="benchmark-bandwidth" class="company-dropdown" data-cohort-filter="bandwidth"></select>
                         </label>
                         <label class="benchmark-filter">
                             <span>Goal</span>
@@ -493,10 +491,6 @@
                         <label class="benchmark-filter">
                             <span>Team participation</span>
                             <select id="benchmark-teamIntrusion" class="company-dropdown" data-cohort-filter="teamIntrusion"></select>
-                        </label>
-                        <label class="benchmark-filter">
-                            <span>Monthly bandwidth</span>
-                            <select id="benchmark-bandwidth" class="company-dropdown" data-cohort-filter="bandwidth"></select>
                         </label>
                         <label class="benchmark-filter benchmark-filter--friction">
                             <span>Friction area</span>
@@ -607,7 +601,7 @@
                             <span class="welcome-step-num">2</span>
                             <span class="welcome-step-name">Compare Metrics</span>
                         </div>
-                        <p class="welcome-step-desc">Compare your shortlist with peer profiles matching your context. See which metrics they select most often.</p>
+                        <p class="welcome-step-desc">Compare your shortlist with seeded synthetic peer profiles matching your context. See which metrics they select most often.</p>
                     </div>
                     <span class="welcome-step-arrow">→</span>
                     <div class="welcome-step-item">
@@ -812,7 +806,7 @@
                         <span class="welcome-step-num">2</span>
                         <span class="welcome-step-name">Compare Metrics</span>
                     </div>
-                    <p class="welcome-step-desc">Compare your shortlist with peer profiles matching your context. See which metrics they select most often.</p>
+                    <p class="welcome-step-desc">Compare your shortlist with seeded synthetic peer profiles matching your context. See which metrics they select most often.</p>
                 </div>
                 <span class="welcome-step-arrow">→</span>
                 <div class="welcome-step-item about-step-item">

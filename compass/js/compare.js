@@ -150,23 +150,26 @@ function getTopCategoryForMetric(metric) {
 
 // ─── Cohort benchmark comparison ────────────────────────────────────────────
 
-const BENCHMARK_FILTER_KEYS = ['orgSize', 'releaseFrequency', 'goal', 'techLevel', 'teamIntrusion', 'bandwidth', 'friction'];
+const CORE_BENCHMARK_FILTER_KEYS = ['releaseFrequency', 'bandwidth', 'goal'];
+const OPTIONAL_BENCHMARK_FILTER_KEYS = ['techLevel', 'teamIntrusion', 'friction'];
+const BENCHMARK_FILTER_KEYS = [
+    ...CORE_BENCHMARK_FILTER_KEYS,
+    ...OPTIONAL_BENCHMARK_FILTER_KEYS
+];
 const BENCHMARK_FILTER_LABELS = {
-    orgSize: 'Organization size',
     releaseFrequency: 'Release frequency',
+    bandwidth: 'Monthly bandwidth',
     goal: 'Goal',
     techLevel: 'Technical capacity',
     teamIntrusion: 'Team participation',
-    bandwidth: 'Monthly bandwidth',
     friction: 'Friction areas'
 };
 let benchmarkFilters = {
-    orgSize: '',
     releaseFrequency: '',
+    bandwidth: '',
     goal: '',
     techLevel: '',
     teamIntrusion: '',
-    bandwidth: '',
     friction: ''
 };
 let benchmarkFiltersChangedByUser = false;
@@ -184,7 +187,7 @@ function updateCompareControlVisibility() {
         ? 'Benchmark against peers'
         : 'Compare two sets of DevEx metrics';
     if (comparisonDescription) comparisonDescription.textContent = isNewcomer
-        ? 'See which metrics peers matching your context select most often.'
+        ? 'See which metrics seeded synthetic peers matching your context select most often.'
         : 'Mix any dimensions — frameworks, companies, maturity levels, or outcome goals. Data is based on publicly reported sources and may be incomplete.';
 }
 
@@ -220,6 +223,7 @@ function getContextBenchmarkFilters() {
     const profileAnswers = completedContextProfileAnswers || contextProfilingState.answers;
     const mapped = mapProfileToCohortFields(profileAnswers);
     return Object.fromEntries(BENCHMARK_FILTER_KEYS.map(key => {
+        if (!CORE_BENCHMARK_FILTER_KEYS.includes(key)) return [key, ''];
         const cohortField = getCohortFieldKey(key);
         const value = cohortField ? mapped[cohortField] : '';
         return [key, Array.isArray(value) ? value[0] || '' : value || ''];
@@ -246,13 +250,7 @@ function getBenchmarkFilterOptions(key) {
             values.add(value);
         }
     });
-    return [...values].sort((a, b) => {
-        if (key === 'orgSize') {
-            const lowerBound = value => Number.parseInt(value, 10);
-            return lowerBound(a) - lowerBound(b);
-        }
-        return a.localeCompare(b);
-    });
+    return [...values].sort((a, b) => a.localeCompare(b));
 }
 
 function applyBenchmarkContext() {
@@ -340,18 +338,19 @@ function renderBenchmarkResults() {
 
     const renderMetricRow = ({ metric, count }) => {
         const percentage = Math.round(count / profiles.length * 100);
-        const shortlisted = clickedMetrics.some(item => item.id === metric.id);
+        const cohortDescription = benchmarkFiltersActive()
+            ? `${profiles.length} matching peers`
+            : `all ${profiles.length} peers`;
+        const benchmarkLabel = `Tracked by ${percentage}% of ${cohortDescription}`;
         return `<div class="diff-metric-row benchmark-metric-row" data-metric-id="${metric.id}" role="button" tabindex="0">
             <span class="benchmark-adoption benchmark-adoption--${percentage >= 50 ? 'high' : percentage >= 20 ? 'medium' : 'low'}"
-                  role="img" aria-label="${percentage}% adoption in the DevEx Compass dataset">
+                  role="img" aria-label="${benchmarkLabel}" title="${benchmarkLabel}">
                 <span class="benchmark-adoption-track">
                     <span class="benchmark-adoption-fill" style="width: ${percentage}%"></span>
                 </span>
                 <span class="benchmark-adoption-value">${percentage}%</span>
             </span>
             <span class="diff-metric-name">${escapeContextHtml(metric.name)}</span>
-            <span class="benchmark-metric-frequency">${percentage}% of matching peers in the DevEx Compass dataset track this metric</span>
-            ${shortlisted ? '<span class="metric-status-badge benchmark-shortlist-badge">In shortlist</span>' : ''}
         </div>`;
     };
 
@@ -382,7 +381,7 @@ function renderBenchmarkResults() {
 
     diffView.innerHTML = `<div class="benchmark-results">
         <div class="benchmark-results-header">
-            <strong>${profiles.length} matching peer${profiles.length === 1 ? '' : 's'}</strong>
+            <strong>Percentages below are out of ${benchmarkFiltersActive() ? `${profiles.length} matching peer${profiles.length === 1 ? '' : 's'}` : `all ${profiles.length} peers`}.</strong>
             ${filterSummary ? `<span>${escapeContextHtml(filterSummary)}</span>` : ''}
         </div>
         ${tierMarkup || '<div class="centered-message">Matching peers have not selected any catalog metrics.</div>'}

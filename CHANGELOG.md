@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 -- Rebalanced mock cohort benchmarks
+
+- Generate 2,000 reproducible profiles with weighted wizard answers, real metric IDs, and popularity ranked by company counts.
+- Use release frequency, bandwidth and goal as the base cohort; technical capacity, team participation and friction become optional narrowing filters.
+- Remove the unsupported organization-size filter.
+- Show peer counts with the percentages, shorten the tooltips, and identify the figures as seeded synthetic profiles.
+
 ## 2026-12-13 -- Simplified the newcomer journey
 
 

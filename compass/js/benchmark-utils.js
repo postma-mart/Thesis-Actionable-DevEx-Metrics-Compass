@@ -30,7 +30,7 @@ const BANDWIDTH_TIERS = Object.freeze([
 ]);
 
 const PROFILE_COHORT_FIELD_MAP = Object.freeze({
-    releaseFrequency: 'cohort_productContext',
+    releaseFrequency: 'cohort_releaseFrequency',
     goal: 'cohort_goal',
     techLevel: 'cohort_techLevel',
     teamIntrusion: 'cohort_teamIntrusion',
@@ -39,8 +39,7 @@ const PROFILE_COHORT_FIELD_MAP = Object.freeze({
 });
 
 const COHORT_FIELD_MAP = Object.freeze({
-    orgSize: 'cohort_orgSize',
-    releaseFrequency: 'cohort_productContext',
+    releaseFrequency: 'cohort_releaseFrequency',
     goal: 'cohort_goal',
     techLevel: 'cohort_techLevel',
     teamIntrusion: 'cohort_teamIntrusion',
@@ -85,8 +84,8 @@ window.mapProfileToCohortFields = mapProfileToCohortFields;
  * 
  * @param {Object} userProfile - wizard profile answers or cohort field values
  * @param {Number} metricId - The ID of the metric to check (e.g., 14 for Deployment Frequency)
- * @param {Array} mockData - The array of historical user sessions from mock_cohort_data.json
- * @returns {Object} { percentage, tier, label }
+ * @param {Array} mockData - Seeded synthetic peer profiles from mock_cohort_data.json
+ * @returns {Object} { percentage, peerCount, tier, label }
  */
 function calculateBenchmark(userProfile, metricId, mockData) {
     const profile = mapProfileToCohortFields(userProfile);
@@ -98,9 +97,9 @@ function calculateBenchmark(userProfile, metricId, mockData) {
     );
     const matchesProfileDimensions = (user, fields) =>
         fields.every(field => user[field] === profile[field]);
-    const describeDimensions = fields => fields.length
-        ? fields.map(field => profile[field]).join(' / ')
-        : 'all available profiles';
+    const describeCohort = (peerCount, fields) => fields.length
+        ? `${peerCount} matching peers`
+        : `all ${peerCount} peers`;
 
     // TIER 1: Match release frequency, bandwidth, and goal when available.
     const tier1Cohort = mockData.filter(user => matchesProfileDimensions(user, tier1Fields));
@@ -110,8 +109,9 @@ function calculateBenchmark(userProfile, metricId, mockData) {
         const percentage = Math.round((tracked / tier1Cohort.length) * 100);
         return {
             percentage,
+            peerCount: tier1Cohort.length,
             tier: 1,
-            label: `Tracked by ${percentage}% of matching profiles in the DevEx Compass dataset (${describeDimensions(tier1Fields)})`
+            label: `Tracked by ${percentage}% of ${describeCohort(tier1Cohort.length, tier1Fields)}`
         };
     }
 
@@ -126,8 +126,9 @@ function calculateBenchmark(userProfile, metricId, mockData) {
         const percentage = Math.round((tracked / tier2Cohort.length) * 100);
         return {
             percentage,
+            peerCount: tier2Cohort.length,
             tier: 2,
-            label: `Tracked by ${percentage}% of matching profiles in the DevEx Compass dataset (${describeDimensions(tier2Fields)})`
+            label: `Tracked by ${percentage}% of ${describeCohort(tier2Cohort.length, tier2Fields)}`
         };
     }
 
@@ -139,8 +140,9 @@ function calculateBenchmark(userProfile, metricId, mockData) {
     
     return {
         percentage: percentageGlobal,
+        peerCount: mockData.length,
         tier: 3,
-        label: `Tracked by ${percentageGlobal}% of all profiles in the DevEx Compass dataset`
+        label: `Tracked by ${percentageGlobal}% of all ${mockData.length} peers`
     };
 }
 

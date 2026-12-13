@@ -2322,19 +2322,14 @@ a {
     font-size: 16px;
 }
 
-.benchmark-comparison-section {
-    border-top: 1px solid #eee;
-    padding-top: 1px;
+#compare-panel .benchmark-comparison-section {
+    margin-top: 12px;
 }
 
 #comparison-controls {
     border-top: 1px solid #eee;
     padding-top: 10px;
     margin-top: 10px;
-}
-
-.benchmark-description {
-    margin-bottom: 8px;
 }
 
 .benchmark-filters {
@@ -2487,25 +2482,6 @@ a {
 
 .benchmark-adoption--low .benchmark-adoption-value {
     color: #667085;
-}
-
-.benchmark-metric-row:has(.benchmark-shortlist-badge) {
-    border-left: 3px solid #7c3aed;
-    padding-left: 7px;
-    background: #f8f5ff;
-}
-
-.benchmark-shortlist-badge {
-    background: #f0e8ff;
-    color: #6d28d9;
-}
-
-.benchmark-metric-frequency {
-    margin-left: auto;
-    flex: 0 0 220px;
-    color: #777;
-    font-size: 11px;
-    text-align: right;
 }
 
 /* ─── Sort dimension mini charts ─────────────────────────────────────────── */
@@ -2714,16 +2690,6 @@ a {
 
 .compare-disclaimer p {
     margin: 0 0 6px;
-}
-
-.compare-report-link {
-    color: #1B1AFF;
-    text-decoration: none;
-    font-size: 11px;
-}
-
-.compare-report-link:hover {
-    text-decoration: underline;
 }
 
 /* ─── Diff view (left panel, Step 2) ────────────────────────────────────── */
@@ -4379,10 +4345,6 @@ a {
 
     .benchmark-adoption-track {
         width: 76px;
-    }
-
-    .benchmark-metric-frequency {
-        flex-basis: 150px;
     }
 
     .diff-metric-row {

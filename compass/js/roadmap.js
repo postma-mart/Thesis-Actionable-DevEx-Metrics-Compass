@@ -247,7 +247,7 @@ function renderRoadmapCard(metric, expectedType = null) {
         ? calculateBenchmark(contextProfilingState.answers, metric.id, window.mockCohortData)
         : null;
     const benchmarkBadge = benchmark
-        ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}%</span>`
+        ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}% of ${benchmark.peerCount.toLocaleString()} peers</span>`
         : '';
     const difficultyLabel = difficulty.label === 'E' ? 'Easy' : difficulty.label === 'M' ? 'Med' : 'Hard';
     const hasRankedScore = Number.isFinite(metric.roadmapScore);

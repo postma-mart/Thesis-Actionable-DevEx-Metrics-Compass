@@ -1,27 +1,42 @@
 import json
 import random
+from collections import Counter
 from pathlib import Path
 
 
-RECORD_COUNT = 500
-TIER_1_COUNT = 125
-TIER_2_COUNT = 75
-TIER_3_COUNT = 5
-METRIC_ID_MIN = 1
-METRIC_ID_MAX = 121
+RECORD_COUNT = 2000
+POPULARITY_SEED = 20261115
+SEGMENT_BOOST = 20.0
+ZIPF_EXPONENT = 1.2
 
-ORG_SIZES = ["1-50", "51-250", "251-500"]
-PRODUCT_CONTEXTS = [
-    "B2B SaaS / Web Platform",
-    "Consumer Mobile App",
-    "Regulated Enterprise / On-Premise",
-    "Embedded / Hardware",
+RELEASE_FREQUENCY_DISTRIBUTION = [
+    ("Several times a week or more", 0.30),
+    ("About weekly", 0.35),
+    ("About monthly", 0.25),
+    ("Less often, or on request", 0.10),
 ]
-GOALS = [
-    "Developer Experience",
-    "Organizational Effectiveness",
-    "Product Excellence",
+BANDWIDTH_DISTRIBUTION = [
+    ("About half a day", 0.30),
+    ("About one day", 0.40),
+    ("About three days", 0.22),
+    ("Five days or more", 0.08),
 ]
+GOAL_DISTRIBUTION = [
+    ("Developer Experience", 0.30),
+    ("Organizational Effectiveness", 0.40),
+    ("Product Excellence", 0.30),
+]
+TECH_LEVEL_DISTRIBUTION = [
+    ("Low", 0.40),
+    ("Partial", 0.40),
+    ("High", 0.20),
+]
+TEAM_INTRUSION_DISTRIBUTION = [
+    ("Passive Only", 0.30),
+    ("Light Participation", 0.50),
+    ("Active Collaboration", 0.20),
+]
+
 FRICTION_AREAS = [
     "Process",
     "Developer Enablement",
@@ -32,48 +47,70 @@ FRICTION_AREAS = [
     "Business",
     "Customer",
 ]
-TECH_LEVELS = ["High", "Partial", "Low"]
-TEAM_INTRUSION_LEVELS = [
-    "Passive Only",
-    "Light Participation",
-    "Active Collaboration",
-]
-BANDWIDTH_LEVELS = [
-    "Minimal (8h)",
-    "Moderate (24h)",
-    "Dedicated (40h+)",
-]
-POPULARITY_SEED = 20261115
-SEGMENT_BOOST = 20.0
+RELEASE_FREQUENCIES = [value for value, _ in RELEASE_FREQUENCY_DISTRIBUTION]
+BANDWIDTH_LEVELS = [value for value, _ in BANDWIDTH_DISTRIBUTION]
+GOALS = [value for value, _ in GOAL_DISTRIBUTION]
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+METRICS_DATA_PATH = REPO_ROOT / "compass" / "data" / "data.json"
+OUTPUT_PATH = REPO_ROOT / "compass" / "data" / "mock_cohort_data.json"
+
+COHORT_RNG = random.Random(POPULARITY_SEED + 3)
+METRIC_SELECTION_RNG = random.Random(POPULARITY_SEED + 2)
 
 
-def build_metric_popularity_weights() -> dict[int, float]:
-    metric_ids = list(range(METRIC_ID_MIN, METRIC_ID_MAX + 1))
-    random.Random(POPULARITY_SEED).shuffle(metric_ids)
+def load_metric_details() -> dict[int, tuple[str, float]]:
+    catalog = json.loads(METRICS_DATA_PATH.read_text(encoding="utf-8"))
+    metric_details = {}
+    for item in catalog:
+        metric_id = item.get("id")
+        if not item.get("type") or not isinstance(metric_id, int):
+            continue
+        name = item.get("name")
+        value = item.get("value")
+        if not isinstance(name, str) or not isinstance(value, (int, float)):
+            raise ValueError(f"Metric {metric_id} is missing its name or value")
+        if metric_id in metric_details:
+            raise ValueError(f"Duplicate metric ID {metric_id} found in {METRICS_DATA_PATH}")
+        metric_details[metric_id] = (name, float(value))
+
+    if not metric_details:
+        raise ValueError(f"No metric IDs found in {METRICS_DATA_PATH}")
+    return metric_details
+
+
+def build_metric_popularity_weights(
+    metric_details: dict[int, tuple[str, float]],
+) -> dict[int, float]:
+    value_counts = Counter(value for _, value in metric_details.values())
+    rank_by_value: dict[float, float] = {}
+    next_rank = 1
+    for value in sorted(value_counts, reverse=True):
+        rank_by_value[value] = next_rank + (value_counts[value] - 1) / 2
+        next_rank += value_counts[value]
     return {
-        metric_id: 1 / (rank ** 1.3)
-        for rank, metric_id in enumerate(metric_ids, start=1)
+        metric_id: 1 / (rank_by_value[value] ** ZIPF_EXPONENT)
+        for metric_id, (_, value) in metric_details.items()
     }
 
 
-METRIC_POPULARITY_WEIGHTS = build_metric_popularity_weights()
-METRIC_SELECTION_RNG = random.Random(POPULARITY_SEED + 2)
+METRIC_DETAILS = load_metric_details()
+METRIC_IDS = sorted(METRIC_DETAILS)
+METRIC_POPULARITY_WEIGHTS = build_metric_popularity_weights(METRIC_DETAILS)
 
 
 def build_segment_metric_boosts() -> dict[tuple[str, str], set[int]]:
     rng = random.Random(POPULARITY_SEED + 1)
-    metric_ids = [
-        metric_id
-        for metric_id, _ in sorted(
-            METRIC_POPULARITY_WEIGHTS.items(),
-            key=lambda item: item[1],
-            reverse=True,
-        )[8:]
-    ]
+    ranked_ids = sorted(
+        METRIC_POPULARITY_WEIGHTS,
+        key=lambda metric_id: METRIC_POPULARITY_WEIGHTS[metric_id],
+        reverse=True,
+    )
+    boost_candidates = ranked_ids[8:]
     return {
-        (goal, product_context): set(rng.sample(metric_ids, 3))
+        (goal, release_frequency): set(rng.sample(boost_candidates, 3))
         for goal in GOALS
-        for product_context in PRODUCT_CONTEXTS
+        for release_frequency in RELEASE_FREQUENCIES
     }
 
 
@@ -83,19 +120,17 @@ SEGMENT_METRIC_BOOSTS = build_segment_metric_boosts()
 def weighted_sample_metric_ids(
     metric_count: int,
     goal: str,
-    product_context: str,
+    release_frequency: str,
 ) -> list[int]:
-    boosted_ids = SEGMENT_METRIC_BOOSTS[(goal, product_context)]
+    boosted_ids = SEGMENT_METRIC_BOOSTS[(goal, release_frequency)]
     weighted_ids = [
         (
             metric_id,
-            METRIC_POPULARITY_WEIGHTS[metric_id]
-            * (SEGMENT_BOOST if metric_id in boosted_ids else 1),
+            weight * (SEGMENT_BOOST if metric_id in boosted_ids else 1),
         )
-        for metric_id in METRIC_POPULARITY_WEIGHTS
+        for metric_id, weight in METRIC_POPULARITY_WEIGHTS.items()
     ]
-    # Efraimidis-Spirakis weighted sampling without replacement. Each metric
-    # receives one random key, then the largest keys determine the sample.
+    # Efraimidis-Spirakis weighted sampling without replacement.
     ranked = sorted(
         weighted_ids,
         key=lambda item: METRIC_SELECTION_RNG.random() ** (1 / item[1]),
@@ -104,124 +139,83 @@ def weighted_sample_metric_ids(
     return sorted(metric_id for metric_id, _ in ranked[:metric_count])
 
 
-def create_record(index: int, profile: dict | None = None) -> dict:
-    friction_count = random.randint(1, 2)
-    metric_count = random.randint(4, 8)
+def choose_weighted(
+    distribution: list[tuple[str, float]],
+) -> str:
+    values, weights = zip(*distribution)
+    return COHORT_RNG.choices(values, weights=weights, k=1)[0]
 
-    record = {
+
+def create_record(index: int) -> dict:
+    friction_count = COHORT_RNG.randint(1, 3)
+    metric_count = COHORT_RNG.randint(3, 8)
+    release_frequency = choose_weighted(RELEASE_FREQUENCY_DISTRIBUTION)
+    goal = choose_weighted(GOAL_DISTRIBUTION)
+
+    return {
         "user_id": f"mock_usr_{index + 1:03d}",
-        "cohort_orgSize": random.choice(ORG_SIZES),
-        "cohort_productContext": random.choice(PRODUCT_CONTEXTS),
-        "cohort_goal": random.choice(GOALS),
-        "cohort_friction": random.sample(FRICTION_AREAS, friction_count),
-        "cohort_techLevel": random.choice(TECH_LEVELS),
-        "cohort_teamIntrusion": random.choice(TEAM_INTRUSION_LEVELS),
-        "cohort_bandwidth": random.choice(BANDWIDTH_LEVELS),
+        "cohort_releaseFrequency": release_frequency,
+        "cohort_goal": goal,
+        "cohort_friction": COHORT_RNG.sample(FRICTION_AREAS, friction_count),
+        "cohort_techLevel": choose_weighted(TECH_LEVEL_DISTRIBUTION),
+        "cohort_teamIntrusion": choose_weighted(TEAM_INTRUSION_DISTRIBUTION),
+        "cohort_bandwidth": choose_weighted(BANDWIDTH_DISTRIBUTION),
+        "selected_metric_ids": weighted_sample_metric_ids(
+            metric_count,
+            goal,
+            release_frequency,
+        ),
     }
-    if profile:
-        record.update(profile)
-    record["selected_metric_ids"] = weighted_sample_metric_ids(
-        metric_count,
-        record["cohort_goal"],
-        record["cohort_productContext"],
-    )
-    return record
 
 
-def create_tiered_records() -> list[dict]:
-    records = []
-
-    # Tier 1: 25% of records share all three dimensions, satisfying the >=10 threshold.
-    tier_1_profile = {
-        "cohort_orgSize": "1-50",
-        "cohort_productContext": "B2B SaaS / Web Platform",
-        "cohort_goal": "Developer Experience",
-    }
-    records.extend(
-        create_record(index, tier_1_profile) for index in range(TIER_1_COUNT)
-    )
-
-    # Tier 2: 15% share a product context, but are spread across nine exact
-    # profiles so that no org-size/goal combination reaches the Tier 1 threshold.
-    tier_2_profiles = [
-        {
-            "cohort_orgSize": org_size,
-            "cohort_productContext": "Consumer Mobile App",
-            "cohort_goal": goal,
-        }
-        for org_size in ORG_SIZES
-        for goal in GOALS
-    ]
-    for offset in range(TIER_2_COUNT):
-        profile = tier_2_profiles[offset % len(tier_2_profiles)]
-        records.append(create_record(TIER_1_COUNT + offset, profile))
-
-    # Tier 3: fewer than 10 users share this product context.
-    tier_3_profile = {"cohort_productContext": "Embedded / Hardware"}
-    records.extend(
-        create_record(index, tier_3_profile)
-        for index in range(TIER_1_COUNT + TIER_2_COUNT, TIER_1_COUNT + TIER_2_COUNT + TIER_3_COUNT)
-    )
-
-    return records
+def create_records() -> list[dict]:
+    return [create_record(index) for index in range(RECORD_COUNT)]
 
 
-def validate_tiered_records(records: list[dict]) -> None:
-    tier_1_matches = [
-        record
+def print_cohort_distribution(records: list[dict]) -> None:
+    cell_counts = Counter(
+        (
+            record["cohort_releaseFrequency"],
+            record["cohort_bandwidth"],
+            record["cohort_goal"],
+        )
         for record in records
-        if record["cohort_orgSize"] == "1-50"
-        and record["cohort_productContext"] == "B2B SaaS / Web Platform"
-        and record["cohort_goal"] == "Developer Experience"
-    ]
-    tier_2_matches = [
-        record
-        for record in records
-        if record["cohort_productContext"] == "Consumer Mobile App"
-    ]
-    tier_3_matches = [
-        record
-        for record in records
-        if record["cohort_productContext"] == "Embedded / Hardware"
-    ]
-
-    assert len(records) == RECORD_COUNT
-    assert len(tier_1_matches) >= 10
-    assert len(tier_2_matches) >= 10
-    assert len(tier_3_matches) < 10
-
-    for org_size in ORG_SIZES:
-        for goal in GOALS:
-            exact_tier_2_matches = [
-                record
-                for record in tier_2_matches
-                if record["cohort_orgSize"] == org_size and record["cohort_goal"] == goal
-            ]
-            assert len(exact_tier_2_matches) < 10
+    )
+    print("Cohort cell distribution (release frequency / bandwidth / goal):")
+    for release_frequency in RELEASE_FREQUENCIES:
+        for bandwidth in BANDWIDTH_LEVELS:
+            for goal in GOALS:
+                count = cell_counts[(release_frequency, bandwidth, goal)]
+                print(f"  {release_frequency} / {bandwidth} / {goal}: {count}")
 
 
 def main() -> None:
-    records = create_tiered_records()
-    # Keep the seeded Tier 2 and Tier 3 contexts isolated so random records
-    # cannot accidentally change their waterfall tier.
-    while len(records) < RECORD_COUNT:
-        index = len(records)
-        records.append(create_record(index, {"cohort_productContext": "Regulated Enterprise / On-Premise"}))
-    validate_tiered_records(records)
-    output_path = Path(__file__).resolve().parent.parent / "compass" / "data" / "mock_cohort_data.json"
-    output_path.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
-    metric_counts = {
-        metric_id: sum(metric_id in record["selected_metric_ids"] for record in records)
-        for metric_id in range(METRIC_ID_MIN, METRIC_ID_MAX + 1)
-    }
-    top_metrics = sorted(metric_counts.items(), key=lambda item: (-item[1], item[0]))[:10]
-    print(
-        f"Wrote {len(records)} mock cohort records to {output_path} "
-        f"(Tier 1: {TIER_1_COUNT}, Tier 2: {TIER_2_COUNT}, Tier 3: {TIER_3_COUNT})"
+    records = create_records()
+    OUTPUT_PATH.write_text(
+        json.dumps(records, indent=2) + "\n",
+        encoding="utf-8",
     )
+    metric_counts = {
+        metric_id: sum(
+            metric_id in record["selected_metric_ids"]
+            for record in records
+        )
+        for metric_id in METRIC_IDS
+    }
+    top_metrics = sorted(
+        metric_counts.items(),
+        key=lambda item: (-item[1], item[0]),
+    )[:10]
+
+    print(f"Wrote {len(records)} mock cohort records to {OUTPUT_PATH}")
     print("Top 10 selected metrics:")
     for metric_id, count in top_metrics:
-        print(f"  Metric {metric_id}: {count / len(records) * 100:.1f}% adoption")
+        name, company_count = METRIC_DETAILS[metric_id]
+        print(
+            f"  {name} (ID {metric_id}, {company_count:g} companies): "
+            f"{count / len(records) * 100:.1f}% adoption"
+        )
+    print_cohort_distribution(records)
 
 
 if __name__ == "__main__":

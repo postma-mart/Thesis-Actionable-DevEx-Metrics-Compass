@@ -521,7 +521,7 @@ function buildTooltipContent(metricData, excludeId = null) {
         ${benchmark ? `
         <div class="metric-detail metric-benchmark-detail">
             <strong>Adoption benchmark:</strong>
-            <span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}%</span>
+            <span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}% of ${benchmark.peerCount.toLocaleString()} peers</span>
         </div>` : ''}
         <hr>
         <div class="metric-detail">
