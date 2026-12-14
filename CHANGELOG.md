@@ -4,7 +4,9 @@
 
 - Added a collapsible, scrollable panel of profile-ranked metrics, styled like the roadmap's ranking cards with ranks and inline score breakdowns.
 - Unified shortlist highlighting across every metric list, and restored it in Step 2's peer-adoption rows where the benchmark rewrite had dropped it.
-- Step 2 now refreshes after the shortlist is cleared.
+- Reworked Step 2 into side-by-side columns: what peers track, and how your own shortlist compares, including metrics no peer tracks.
+- Grouped the benchmark filters into cohort and optional narrowing, with labels and choices matching the wizard.
+- Added a "Show all peers" action, inline peer counts on every row, and a prominent matching-peer count.
 
 ## 2026-12-13 -- Rebalanced mock cohort benchmarks
 

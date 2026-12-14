@@ -483,32 +483,51 @@
                 </div>
 
                 <div class="filter-group benchmark-comparison-section">
-                    <button id="benchmark-reset-context" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-context-btn" type="button" hidden>Reset to my context</button>
-                    <div class="benchmark-filters" id="benchmark-filters">
-                        <label class="benchmark-filter">
-                            <span>Release frequency</span>
-                            <select id="benchmark-releaseFrequency" class="company-dropdown" data-cohort-filter="releaseFrequency"></select>
-                        </label>
-                        <label class="benchmark-filter">
-                            <span>Monthly bandwidth</span>
-                            <select id="benchmark-bandwidth" class="company-dropdown" data-cohort-filter="bandwidth"></select>
-                        </label>
-                        <label class="benchmark-filter">
-                            <span>Goal</span>
-                            <select id="benchmark-goal" class="company-dropdown" data-cohort-filter="goal"></select>
-                        </label>
-                        <label class="benchmark-filter">
-                            <span>Technical capacity</span>
-                            <select id="benchmark-techLevel" class="company-dropdown" data-cohort-filter="techLevel"></select>
-                        </label>
-                        <label class="benchmark-filter">
-                            <span>Team participation</span>
-                            <select id="benchmark-teamIntrusion" class="company-dropdown" data-cohort-filter="teamIntrusion"></select>
-                        </label>
-                        <label class="benchmark-filter benchmark-filter--friction">
-                            <span>Friction area</span>
-                            <select id="benchmark-friction" class="company-dropdown" data-cohort-filter="friction"></select>
-                        </label>
+                    <div class="benchmark-filter-actions">
+                        <button id="benchmark-reset-context" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-context-btn" type="button">Reset to my context</button>
+                        <button id="benchmark-show-all-peers" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-show-all-peers-btn" type="button">Show all peers</button>
+                    </div>
+                    <div class="benchmark-filter-groups">
+                        <section class="benchmark-filter-group">
+                            <div class="benchmark-filter-group-heading">
+                                <h3>Your cohort</h3>
+                                <span>from your profile</span>
+                            </div>
+                            <div class="benchmark-filters" id="benchmark-filters">
+                                <label class="benchmark-filter">
+                                    <span>Release frequency</span>
+                                    <select id="benchmark-releaseFrequency" class="company-dropdown" data-cohort-filter="releaseFrequency"></select>
+                                </label>
+                                <label class="benchmark-filter">
+                                    <span>Time per month</span>
+                                    <select id="benchmark-bandwidth" class="company-dropdown" data-cohort-filter="bandwidth"></select>
+                                </label>
+                                <label class="benchmark-filter">
+                                    <span>Goal</span>
+                                    <select id="benchmark-goal" class="company-dropdown" data-cohort-filter="goal"></select>
+                                </label>
+                            </div>
+                        </section>
+                        <section class="benchmark-filter-group">
+                            <div class="benchmark-filter-group-heading">
+                                <h3>Narrow further</h3>
+                                <span>optional</span>
+                            </div>
+                            <div class="benchmark-filters">
+                                <label class="benchmark-filter">
+                                    <span>Setup</span>
+                                    <select id="benchmark-techLevel" class="company-dropdown" data-cohort-filter="techLevel"></select>
+                                </label>
+                                <label class="benchmark-filter">
+                                    <span>Developer input</span>
+                                    <select id="benchmark-teamIntrusion" class="company-dropdown" data-cohort-filter="teamIntrusion"></select>
+                                </label>
+                                <label class="benchmark-filter benchmark-filter--friction">
+                                    <span>Friction area</span>
+                                    <select id="benchmark-friction" class="company-dropdown" data-cohort-filter="friction"></select>
+                                </label>
+                            </div>
+                        </section>
                     </div>
                     <div id="benchmark-match-count" class="benchmark-match-count"></div>
                 </div>

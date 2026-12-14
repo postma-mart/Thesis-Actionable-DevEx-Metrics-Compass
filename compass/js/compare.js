@@ -172,7 +172,6 @@ let benchmarkFilters = {
     teamIntrusion: '',
     friction: ''
 };
-let benchmarkFiltersChangedByUser = false;
 
 function updateCompareControlVisibility() {
     const comparisonControls = document.getElementById('comparison-controls');
@@ -232,11 +231,7 @@ function getContextBenchmarkFilters() {
 
 function updateBenchmarkContextAction() {
     const button = document.getElementById('benchmark-reset-context');
-    if (!button) return;
-    const contextFilters = currentRole === ROLE.NEWCOMER ? getContextBenchmarkFilters() : null;
-    button.hidden = !contextFilters ||
-        !benchmarkFiltersChangedByUser ||
-        BENCHMARK_FILTER_KEYS.every(key => benchmarkFilters[key] === contextFilters[key]);
+    if (button) button.hidden = false;
 }
 
 function getBenchmarkFilterOptions(key) {
@@ -250,7 +245,30 @@ function getBenchmarkFilterOptions(key) {
             values.add(value);
         }
     });
-    return [...values].sort((a, b) => a.localeCompare(b));
+    const optionValues = key === 'bandwidth'
+        ? BANDWIDTH_TIERS.map(tier => tier.cohortKey)
+        : getBenchmarkFilterQuestion(key)?.options
+            .filter(option => option.value !== CONTEXT_PROFILE_UNSURE_VALUE)
+            .map(option => option.value) || [];
+    const optionOrder = new Map(optionValues.map((value, index) => [value, index]));
+    return [...values].sort((a, b) =>
+        (optionOrder.get(a) ?? Number.MAX_SAFE_INTEGER) -
+        (optionOrder.get(b) ?? Number.MAX_SAFE_INTEGER) ||
+        a.localeCompare(b)
+    );
+}
+
+function getBenchmarkFilterQuestion(key) {
+    return CONTEXT_PROFILE_QUESTIONS.find(question => question.key === key);
+}
+
+function getBenchmarkFilterOptionLabel(key, cohortValue) {
+    if (key === 'bandwidth') {
+        return BANDWIDTH_TIERS.find(tier => tier.cohortKey === cohortValue)?.label || cohortValue;
+    }
+
+    const option = getBenchmarkFilterQuestion(key)?.options.find(item => item.value === cohortValue);
+    return option?.label || cohortValue;
 }
 
 function applyBenchmarkContext() {
@@ -258,7 +276,6 @@ function applyBenchmarkContext() {
     const contextFilters = getContextBenchmarkFilters();
     if (!contextFilters) return;
     BENCHMARK_FILTER_KEYS.forEach(key => { benchmarkFilters[key] = contextFilters[key]; });
-    benchmarkFiltersChangedByUser = false;
     resetCustomComparison();
     document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
     refreshBenchmarkControls();
@@ -280,15 +297,25 @@ function refreshBenchmarkControls() {
         getBenchmarkFilterOptions(key).forEach(value => {
             const option = document.createElement('option');
             option.value = value;
-            option.textContent = value;
+            option.textContent = getBenchmarkFilterOptionLabel(key, value);
             option.selected = selected.includes(value);
             select.appendChild(option);
         });
     });
     const countEl = document.getElementById('benchmark-match-count');
     if (countEl) {
+        const total = (window.mockCohortData || []).length;
         const count = getMatchingBenchmarkProfiles().length;
-        countEl.textContent = `${count} matching peer${count === 1 ? '' : 's'}`;
+        const percentage = total ? Math.round(count / total * 100) : 0;
+        countEl.setAttribute('role', 'status');
+        countEl.innerHTML = `
+            <div class="benchmark-match-count-summary">
+                <strong>${count.toLocaleString()}</strong>
+                <span>of ${total.toLocaleString()} peers match</span>
+            </div>
+            <div class="benchmark-match-count-track" aria-hidden="true">
+                <span style="width: ${percentage}%"></span>
+            </div>`;
     }
 }
 
@@ -318,76 +345,100 @@ function renderBenchmarkResults() {
         .map(key => `${BENCHMARK_FILTER_LABELS[key]}: ${benchmarkFilters[key]}`)
         .join(' · ');
 
-    if (!profiles.length) {
-        diffView.innerHTML = `<div class="benchmark-results">
-            <div class="centered-message">No peers match these filters. Try removing a filter or choosing another value.</div>
-        </div>`;
-        return;
-    }
-
     const counts = new Map();
     profiles.forEach(profile => {
         new Set(Array.isArray(profile.selected_metric_ids) ? profile.selected_metric_ids : []).forEach(id => {
-            counts.set(id, (counts.get(id) || 0) + 1);
+            const metricId = String(id);
+            counts.set(metricId, (counts.get(metricId) || 0) + 1);
         });
     });
+    const metricsById = new Map(
+        originalData
+            .filter(metric => metric.type)
+            .map(metric => [String(metric.id), metric])
+    );
     const ranked = [...counts.entries()]
-        .map(([id, count]) => ({ metric: originalData.find(item => item.type && item.id === id), count }))
+        .map(([id, count]) => ({ metric: metricsById.get(id), count }))
         .filter(item => item.metric)
         .sort((a, b) => b.count - a.count || a.metric.name.localeCompare(b.metric.name));
 
-    const renderMetricRow = ({ metric, count }) => {
-        const percentage = Math.round(count / profiles.length * 100);
-        const shortlisted = clickedMetrics.some(item => String(item.id) === String(metric.id));
+    const shortlistedIds = new Set(clickedMetrics.map(item => String(item.id)));
+    const shortlistedMetrics = [...shortlistedIds]
+        .map(id => metricsById.get(id))
+        .filter(Boolean);
+    const shortlistedItems = shortlistedMetrics
+        .map(metric => ({ metric, count: counts.get(String(metric.id)) || 0 }))
+        .sort((a, b) => b.count - a.count || a.metric.name.localeCompare(b.metric.name));
+
+    const renderMetricRow = ({ metric, count }, { hidden = false } = {}) => {
+        const percentage = profiles.length ? Math.round(count / profiles.length * 100) : 0;
+        const shortlisted = shortlistedIds.has(String(metric.id));
         const shortlistClass = shortlisted ? ' diff-metric-row--shortlisted shortlist-highlight' : '';
+        const moreClass = hidden ? ' benchmark-metric-row--more' : '';
         const cohortDescription = benchmarkFiltersActive()
             ? `${profiles.length} matching peers`
             : `all ${profiles.length} peers`;
-        const benchmarkLabel = `Tracked by ${percentage}% of ${cohortDescription}`;
-        return `<div class="diff-metric-row benchmark-metric-row${shortlistClass}" data-metric-id="${metric.id}" role="button" tabindex="0">
+        const peerCount = `${count.toLocaleString()} peer${count === 1 ? '' : 's'}`;
+        const benchmarkLabel = `Tracked by ${percentage}% (${peerCount}) of ${cohortDescription}`;
+        return `<div class="diff-metric-row benchmark-metric-row${shortlistClass}${moreClass}"${hidden ? ' hidden' : ''} data-metric-id="${metric.id}" role="button" tabindex="0">
             <span class="benchmark-adoption benchmark-adoption--${percentage >= 50 ? 'high' : percentage >= 20 ? 'medium' : 'low'}"
                   role="img" aria-label="${benchmarkLabel}" title="${benchmarkLabel}">
                 <span class="benchmark-adoption-track">
                     <span class="benchmark-adoption-fill" style="width: ${percentage}%"></span>
                 </span>
-                <span class="benchmark-adoption-value">${percentage}%</span>
+                <span class="benchmark-adoption-value">${percentage}% · ${peerCount}</span>
             </span>
             <span class="diff-metric-name">${escapeContextHtml(metric.name)}</span>
         </div>`;
     };
 
-    const tiers = [
-        { key: 'high', label: 'Highly tracked (≥50%)', items: [] },
-        { key: 'medium', label: 'Commonly tracked (20-49%)', items: [] },
-        { key: 'low', label: 'Rarely tracked (<20%)', items: [] },
-    ];
-    ranked.forEach(item => {
-        const percentage = Math.round(item.count / profiles.length * 100);
-        tiers[percentage >= 50 ? 0 : percentage >= 20 ? 1 : 2].items.push(item);
-    });
-
-    const tierMarkup = tiers.map(tier => {
-        if (!tier.items.length) return '';
-        const collapsed = tier.key === 'low';
-        return `<section class="benchmark-tier benchmark-tier--${tier.key}"${collapsed ? ' hidden' : ''}>
-            <h3 class="benchmark-tier-title">${tier.label}</h3>
-            <div class="diff-metrics">${tier.items.map(renderMetricRow).join('')}</div>
-        </section>`;
+    const morePeerMetrics = ranked.filter(item =>
+        Math.round(item.count / profiles.length * 100) < 20
+    );
+    const peerRows = ranked.map(item => {
+        const hidden = Math.round(item.count / profiles.length * 100) < 20;
+        return renderMetricRow(item, { hidden });
     }).join('');
-    const rareTier = tiers.find(tier => tier.key === 'low');
-    const rareToggle = rareTier.items.length
-        ? `<button type="button" class="benchmark-tier-toggle" aria-expanded="false">
-            Show ${rareTier.items.length} more metric${rareTier.items.length === 1 ? '' : 's'}
-        </button>`
+    const peerShowMore = morePeerMetrics.length
+        ? '<button type="button" class="benchmark-show-more" aria-expanded="false">Show more</button>'
+        : '';
+    const renderColumn = (className, title, explanation, items, rows, action = '') => items.length
+        ? `<section class="benchmark-result-column ${className}">
+            <h3 class="benchmark-result-column-title">${title}</h3>
+            <p class="benchmark-result-column-description">${explanation}</p>
+            <div class="diff-metrics">${rows}</div>
+            ${action}
+        </section>`
+        : '';
+    const peerColumnMarkup = renderColumn(
+        'benchmark-result-column--peers',
+        'What peers track',
+        'What comparable teams measure.',
+        ranked,
+        peerRows,
+        peerShowMore
+    );
+    const shortlistColumnMarkup = `<section class="benchmark-result-column benchmark-result-column--shortlist">
+        <h3 class="benchmark-result-column-title">Your shortlist</h3>
+        <p class="benchmark-result-column-description">How your own picks compare with peers.</p>
+        ${shortlistedItems.length
+            ? `<div class="diff-metrics">${shortlistedItems.map(item => renderMetricRow(item)).join('')}</div>`
+            : '<p class="benchmark-result-column-empty">Nothing has been shortlisted yet.</p>'}
+    </section>`;
+    const columnMarkup = `<div class="benchmark-result-columns">${peerColumnMarkup}${shortlistColumnMarkup}</div>`;
+    const noPeerMetricsMessage = profiles.length && !ranked.length
+        ? '<div class="centered-message">Matching peers have not selected any catalog metrics.</div>'
         : '';
 
     diffView.innerHTML = `<div class="benchmark-results">
         <div class="benchmark-results-header">
-            <strong>Percentages below are out of ${benchmarkFiltersActive() ? `${profiles.length} matching peer${profiles.length === 1 ? '' : 's'}` : `all ${profiles.length} peers`}.</strong>
+            <strong>${profiles.length
+                ? `Percentages below are out of ${benchmarkFiltersActive() ? `${profiles.length} matching peer${profiles.length === 1 ? '' : 's'}` : `all ${profiles.length} peers`}.`
+                : 'No peers match these filters; shortlisted metrics are shown at 0% adoption.'}</strong>
             ${filterSummary ? `<span>${escapeContextHtml(filterSummary)}</span>` : ''}
         </div>
-        ${tierMarkup || '<div class="centered-message">Matching peers have not selected any catalog metrics.</div>'}
-        ${rareToggle}
+        ${columnMarkup}
+        ${noPeerMetricsMessage}
     </div>`;
 
     diffView.querySelectorAll('.benchmark-metric-row').forEach(row => {
@@ -396,16 +447,15 @@ function renderBenchmarkResults() {
             if (metric && typeof showCustomTooltip === 'function') showCustomTooltip(metric, event);
         });
     });
-    const rareSection = diffView.querySelector('.benchmark-tier--low');
-    const tierToggle = diffView.querySelector('.benchmark-tier-toggle');
-    if (rareSection && tierToggle) {
-        tierToggle.addEventListener('click', () => {
-            const expanded = tierToggle.getAttribute('aria-expanded') === 'true';
-            rareSection.hidden = expanded;
-            tierToggle.setAttribute('aria-expanded', String(!expanded));
-            tierToggle.textContent = expanded
-                ? `Show ${rareTier.items.length} more metric${rareTier.items.length === 1 ? '' : 's'}`
-                : 'Hide rarely tracked metrics';
+    const showMore = diffView.querySelector('.benchmark-show-more');
+    if (showMore) {
+        showMore.addEventListener('click', () => {
+            const expanded = showMore.getAttribute('aria-expanded') === 'true';
+            diffView.querySelectorAll('.benchmark-metric-row--more').forEach(row => {
+                row.hidden = expanded;
+            });
+            showMore.setAttribute('aria-expanded', String(!expanded));
+            showMore.textContent = expanded ? 'Show more' : 'Show less';
         });
     }
 }
@@ -957,7 +1007,6 @@ function initCompareControls() {
         if (!select) return;
         select.addEventListener('change', () => {
             benchmarkFilters[key] = select.value;
-            benchmarkFiltersChangedByUser = true;
             resetCustomComparison();
             document.querySelectorAll('.compare-presets .compare-preset-btn').forEach(button => button.classList.remove('compare-preset-btn--active'));
             renderDiffView();
@@ -968,8 +1017,15 @@ function initCompareControls() {
     if (clearBenchmarkFilters) {
         clearBenchmarkFilters.addEventListener('click', () => {
             if (currentRole === ROLE.NEWCOMER) return;
-            benchmarkFiltersChangedByUser = true;
             resetCompareToEmpty();
+            renderDiffView();
+        });
+    }
+
+    const showAllPeers = document.getElementById('benchmark-show-all-peers');
+    if (showAllPeers) {
+        showAllPeers.addEventListener('click', () => {
+            resetBenchmarkFilters();
             renderDiffView();
         });
     }
