@@ -29,6 +29,7 @@ function switchToStep(step, { allowProfilingReturn = false } = {}) {
         resetCompareToEmpty();
     }
     currentStep = step;
+    if (typeof updateSuggestedMetricsVisibility === 'function') updateSuggestedMetricsVisibility();
     if (step === STEP.COMPARE &&
         currentRole === ROLE.NEWCOMER &&
         typeof applyBenchmarkContext === 'function') {

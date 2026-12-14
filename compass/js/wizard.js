@@ -602,6 +602,7 @@ function startContextProfiling() {
     contextGateCollectionStatus = { qualitative: 'none', quantitative: 'none' };
     contextProfilingState = { questionIndex: 0, answers: createContextProfileAnswers() };
     showContextGateExcludedMetrics = false;
+    if (typeof renderSuggestedMetrics === 'function') renderSuggestedMetrics();
     if (typeof updateStepBar === 'function') updateStepBar();
     if (currentStep !== STEP.EXPLORE) {
         switchToStep(STEP.EXPLORE, { allowProfilingReturn: true });
@@ -755,6 +756,7 @@ function renderContextRanking() {
         ease: item.ease,
         collectionType: item.collectionType
     }));
+    if (typeof renderSuggestedMetrics === 'function') renderSuggestedMetrics(true);
 }
 
 function restartContextProfiling() {

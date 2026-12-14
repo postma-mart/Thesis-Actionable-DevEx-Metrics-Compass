@@ -27,6 +27,7 @@ function addClickedMetric(metric, status, source) {
     if (typeof currentStep !== 'undefined' && currentStep === STEP.COMPARE   && typeof renderDiffView       === 'function') renderDiffView();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
     if (typeof syncShortlistOptionVisibility === 'function') syncShortlistOptionVisibility();
+    if (typeof syncShortlistHighlights === 'function') syncShortlistHighlights();
 }
 
 function removeClickedMetric(metricId) {
@@ -38,6 +39,7 @@ function removeClickedMetric(metricId) {
     if (typeof currentStep !== 'undefined' && currentStep === STEP.COMPARE   && typeof renderDiffView       === 'function') renderDiffView();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
     if (typeof syncShortlistOptionVisibility === 'function') syncShortlistOptionVisibility();
+    if (typeof syncShortlistHighlights === 'function') syncShortlistHighlights();
 }
 
 function clearAllClickedMetrics() {
@@ -51,8 +53,34 @@ function clearAllClickedMetrics() {
         clearShortlistDependentSavedComparisons();
     }
     if (typeof updateStepBar === 'function') updateStepBar();
+    if (typeof currentStep !== 'undefined' && currentStep === STEP.COMPARE && typeof renderDiffView === 'function') renderDiffView();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
     if (typeof syncShortlistOptionVisibility === 'function') syncShortlistOptionVisibility();
+    if (typeof syncShortlistHighlights === 'function') syncShortlistHighlights();
+}
+
+function syncShortlistHighlights() {
+    const shortlistedIds = new Set(clickedMetrics.map(metric => String(metric.id)));
+    const cardsAndRows = document.querySelectorAll([
+        '.context-ranking-card[data-ranking-metric-id]',
+        '.context-ranking-card[data-excluded-metric-id]',
+        '.diff-metric-row[data-metric-id]',
+        '.nextsteps-metric-row[data-metric-id]',
+        '.nextsteps-planned-card[data-metric-id]',
+        '.roadmap-card[data-roadmap-metric-id]'
+    ].join(','));
+
+    cardsAndRows.forEach(element => {
+        const metricId = element.dataset.metricId ??
+            element.dataset.rankingMetricId ??
+            element.dataset.excludedMetricId ??
+            element.dataset.roadmapMetricId;
+        const shortlisted = shortlistedIds.has(String(metricId));
+        element.classList.toggle('shortlist-highlight', shortlisted);
+        if (element.classList.contains('diff-metric-row')) {
+            element.classList.toggle('diff-metric-row--shortlisted', shortlisted);
+        }
+    });
 }
 
 function saveClickedMetricsToLocalStorage() {

@@ -105,6 +105,19 @@
         <div class="left-container">
             <!-- Step 1: Sunburst chart -->
             <div id="container"></div>
+            <aside id="suggested-metrics-panel" class="suggested-metrics-panel" aria-label="Suggested metrics" hidden>
+                <button id="suggested-metrics-toggle" class="suggested-metrics-header" type="button" aria-expanded="true" aria-controls="suggested-metrics-body">
+                    <span class="suggested-metrics-heading">
+                        <strong>Suggested for you</strong>
+                        <span>Ranked against your profile</span>
+                    </span>
+                    <span class="suggested-metrics-chevron" aria-hidden="true"></span>
+                </button>
+                <div id="suggested-metrics-body" class="suggested-metrics-body">
+                    <div id="suggested-metrics-list" class="context-ranking-list suggested-metrics-list" aria-live="polite"></div>
+                    <button id="suggested-metrics-show-more" class="suggested-metrics-show-more" type="button" hidden>Show more</button>
+                </div>
+            </aside>
             <!-- First-time hint pointing at a metric to teach that the outer ring is clickable -->
             <svg id="metric-hint-arrow-svg" class="metric-hint-arrow-svg" style="display:none;">
                 <defs>
@@ -970,6 +983,7 @@
     <script src="js/pdf-export.js"></script>
     <script src="js/nextsteps.js"></script>
     <script src="js/roadmap.js?v=20261030-roadmap14"></script>
+    <script src="js/suggested-metrics.js"></script>
     <script src="js/init.js"></script>
     <script src="js/telemetry-logger.js"></script>
     <script src="js/feedback.js"></script>

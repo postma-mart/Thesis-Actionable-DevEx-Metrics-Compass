@@ -165,6 +165,7 @@ function reconcileRoadmapShortlist() {
     saveClickedMetricsToLocalStorage();
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof syncShortlistOptionVisibility === 'function') syncShortlistOptionVisibility();
+    if (typeof syncShortlistHighlights === 'function') syncShortlistHighlights();
 }
 
 function resetRoadmapState() {
@@ -176,6 +177,7 @@ function resetRoadmapState() {
     clickedMetrics = [];
     saveClickedMetricsToLocalStorage();
     if (typeof updateStepBar === 'function') updateStepBar();
+    if (typeof syncShortlistHighlights === 'function') syncShortlistHighlights();
 }
 
 function invalidateRoadmapConfirmation() {
@@ -254,11 +256,13 @@ function renderRoadmapCard(metric, expectedType = null) {
     const fitScore = metric.roadmapScore;
     const collectionType = String(metric.type || '').toLowerCase();
     const collectionTypeLabel = contextCollectionLabel(collectionType);
+    const shortlisted = clickedMetrics.some(item => String(item.id) === String(metric.id));
+    const shortlistClass = shortlisted ? ' shortlist-highlight' : '';
     const backlogTypeBadge = !expectedType && ['qualitative', 'quantitative', 'both'].includes(collectionType)
         ? `<span class="collection-type-chip collection-type-chip--${collectionType}" title="Collection type: ${escapeContextHtml(collectionTypeLabel)}" aria-label="Collection type: ${escapeContextHtml(collectionTypeLabel)}"><span class="collection-type-chip-icon" aria-hidden="true">${contextCollectionIcon(collectionType)}</span>${collectionTypeLabel}</span>`
         : '';
     return `
-        <article class="roadmap-card" draggable="true" data-roadmap-metric-id="${metric.id}">
+        <article class="roadmap-card${shortlistClass}" draggable="true" data-roadmap-metric-id="${metric.id}">
             <div class="roadmap-card-heading">
                 <strong class="roadmap-card-name">${escapeContextHtml(metric.name || 'Unnamed metric')}</strong>
                 <div class="roadmap-card-metadata">
@@ -870,8 +874,11 @@ function renderContextRankingCards(rankedMetrics) {
             ? `Matches ${item.frictionMatch}, your ${frictionOrdinal} friction area (${item.breakdown.friction} points).`
             : 'Matches none of your selected friction areas (0 points).';
         const frictionTooltip = `${frictionResult} Your priorities: ${frictionSelections.length ? frictionSelections.join(', ') : 'No specific friction area'}. This metric category: ${item.cardsortGroup || 'Unknown'}.`;
+        const shortlistClass = clickedMetrics.some(shortlisted =>
+            String(shortlisted.id) === String(metric.id)
+        ) ? ' shortlist-highlight' : '';
         return `
-            <article class="context-ranking-card" data-ranking-metric-id="${escapeContextHtml(metric.id)}" tabindex="0" role="button" aria-label="View details for ${escapeContextHtml(metric.name || 'Unnamed metric')}">
+            <article class="context-ranking-card${shortlistClass}" data-ranking-metric-id="${escapeContextHtml(metric.id)}" tabindex="0" role="button" aria-label="View details for ${escapeContextHtml(metric.name || 'Unnamed metric')}">
                 <div class="context-ranking-card-header">
                     <strong class="context-ranking-rank">#${index + 1}</strong>
                     <h3>${escapeContextHtml(metric.name || 'Unnamed metric')}</h3>
@@ -893,9 +900,12 @@ function renderExcludedContextRankingCards(excludedMetrics, rankedCount) {
         const metric = item.metric;
         const reasonLabel = escapeContextHtml(item.reason || 'Excluded');
         const reasonDetail = escapeContextHtml(item.reasonDetail || item.reason || 'Excluded from recommendations');
+        const shortlistClass = clickedMetrics.some(shortlisted =>
+            String(shortlisted.id) === String(metric.id)
+        ) ? ' shortlist-highlight' : '';
 
         return `
-            <article class="context-ranking-card context-ranking-card--excluded" data-excluded-metric-id="${escapeContextHtml(metric.id)}" tabindex="0" role="button" aria-label="View details for ${escapeContextHtml(metric.name || 'Unnamed metric')}">
+            <article class="context-ranking-card context-ranking-card--excluded${shortlistClass}" data-excluded-metric-id="${escapeContextHtml(metric.id)}" tabindex="0" role="button" aria-label="View details for ${escapeContextHtml(metric.name || 'Unnamed metric')}">
                 <div class="context-ranking-card-header">
                     <strong>#${rankedCount + index + 1}</strong>
                     <h3>${escapeContextHtml(metric.name || 'Unnamed metric')}</h3>

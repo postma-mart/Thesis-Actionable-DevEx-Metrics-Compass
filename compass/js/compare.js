@@ -338,11 +338,13 @@ function renderBenchmarkResults() {
 
     const renderMetricRow = ({ metric, count }) => {
         const percentage = Math.round(count / profiles.length * 100);
+        const shortlisted = clickedMetrics.some(item => String(item.id) === String(metric.id));
+        const shortlistClass = shortlisted ? ' diff-metric-row--shortlisted shortlist-highlight' : '';
         const cohortDescription = benchmarkFiltersActive()
             ? `${profiles.length} matching peers`
             : `all ${profiles.length} peers`;
         const benchmarkLabel = `Tracked by ${percentage}% of ${cohortDescription}`;
-        return `<div class="diff-metric-row benchmark-metric-row" data-metric-id="${metric.id}" role="button" tabindex="0">
+        return `<div class="diff-metric-row benchmark-metric-row${shortlistClass}" data-metric-id="${metric.id}" role="button" tabindex="0">
             <span class="benchmark-adoption benchmark-adoption--${percentage >= 50 ? 'high' : percentage >= 20 ? 'medium' : 'low'}"
                   role="img" aria-label="${benchmarkLabel}" title="${benchmarkLabel}">
                 <span class="benchmark-adoption-track">
@@ -524,6 +526,7 @@ function renderDiffView() {
                 const statusBadge = shortlisted
                     ? `<span class="metric-status-badge ${shortlisted.collectionStatus === 'capturing' ? 'status-capturing' : 'status-planning'}">${shortlisted.collectionStatus === 'capturing' ? '✓ Tracking' : '+ Planned'}</span>`
                     : '';
+                const shortlistClass = shortlisted ? ' diff-metric-row--shortlisted shortlist-highlight' : '';
 
                 const score = popularityScore(metric);
                 const popLabel = score >= pop1 ? 'top 1%' : score >= pop5 ? 'top 5%' : score >= pop10 ? 'top 10%' : null;
@@ -531,7 +534,7 @@ function renderDiffView() {
                     ? `<span class="diff-popularity-badge" title="Used by ${score} companies/frameworks">&#9733; ${popLabel}</span>`
                     : '';
 
-                html += `<div class="diff-metric-row" data-metric-id="${metric.id}" role="button" tabindex="0">
+                html += `<div class="diff-metric-row${shortlistClass}" data-metric-id="${metric.id}" role="button" tabindex="0">
                     <span class="diff-badge ${cls}">${badgeContent}</span>
                     <span class="diff-metric-name">${metric.name}</span>
                     ${popularityBadge}

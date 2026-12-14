@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 -- Added profile-ranked suggestions to Step 1
+
+- Added a collapsible, scrollable panel of profile-ranked metrics, styled like the roadmap's ranking cards with ranks and inline score breakdowns.
+- Unified shortlist highlighting across every metric list, and restored it in Step 2's peer-adoption rows where the benchmark rewrite had dropped it.
+- Step 2 now refreshes after the shortlist is cleared.
+
 ## 2026-12-13 -- Rebalanced mock cohort benchmarks
 
 - Generate 2,000 reproducible profiles with weighted wizard answers, real metric IDs, and popularity ranked by company counts.

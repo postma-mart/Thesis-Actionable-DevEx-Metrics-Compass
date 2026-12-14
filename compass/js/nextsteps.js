@@ -100,7 +100,7 @@ function renderNextStepsList(containerId, metrics, isPlanned) {
         el.innerHTML = sorted.map(metric => renderPlannedCard(metric)).join('');
     } else {
         el.innerHTML = sorted.map(metric => `
-            <div class="nextsteps-metric-row" data-metric-id="${metric.id}" role="button" tabindex="0"
+            <div class="nextsteps-metric-row shortlist-highlight" data-metric-id="${metric.id}" role="button" tabindex="0"
                  title="${metric.description || ''}">
                 <span class="nextsteps-metric-name">${metric.name}</span>
                 <span class="nextsteps-metric-remove" data-metric-id="${metric.id}" title="Remove">×</span>
@@ -166,7 +166,7 @@ function renderPlannedCard(metric) {
     }
 
     return `
-        <div class="nextsteps-planned-card" data-metric-id="${metric.id}" role="button" tabindex="0">
+        <div class="nextsteps-planned-card shortlist-highlight" data-metric-id="${metric.id}" role="button" tabindex="0">
             <div class="ns-card-header">
                 <span class="nextsteps-metric-name">${metric.name}</span>
                 <span class="nextsteps-metric-remove" data-metric-id="${metric.id}" title="Remove">×</span>
