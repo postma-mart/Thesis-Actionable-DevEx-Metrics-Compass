@@ -114,8 +114,12 @@
                     <span class="suggested-metrics-chevron" aria-hidden="true"></span>
                 </button>
                 <div id="suggested-metrics-body" class="suggested-metrics-body">
-                    <div id="suggested-metrics-list" class="context-ranking-list suggested-metrics-list" aria-live="polite"></div>
-                    <button id="suggested-metrics-show-more" class="suggested-metrics-show-more" type="button" hidden>Show more</button>
+                    <div id="suggested-metrics-tabs" class="metric-tabs suggested-metrics-tabs" role="tablist" aria-label="Suggested metrics" hidden>
+                        <button id="suggested-metrics-tab-profile" class="metric-tab active" type="button" role="tab" aria-selected="true" aria-controls="suggested-metrics-list" data-suggested-tab="profile">Ranked for you</button>
+                        <button id="suggested-metrics-tab-ai" class="metric-tab" type="button" role="tab" aria-selected="false" aria-controls="suggested-metrics-list" data-suggested-tab="ai"></button>
+                    </div>
+                    <p id="suggested-metrics-description" class="suggested-metrics-description" hidden></p>
+                    <div id="suggested-metrics-list" class="context-ranking-list suggested-metrics-list" role="tabpanel" aria-labelledby="suggested-metrics-tab-profile" aria-live="polite"></div>
                 </div>
             </aside>
             <!-- First-time hint pointing at a metric to teach that the outer ring is clickable -->

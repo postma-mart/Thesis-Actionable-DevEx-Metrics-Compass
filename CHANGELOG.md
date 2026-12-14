@@ -3,6 +3,7 @@
 ## 2026-12-14 -- Added profile-ranked suggestions to Step 1
 
 - Added a collapsible, scrollable panel of profile-ranked metrics, styled like the roadmap's ranking cards with ranks and inline score breakdowns.
+- Added Q6-specific AI focus suggestions to Step 1 in a tab alongside profile-ranked recommendations.
 - Unified shortlist highlighting across every metric list, and restored it in Step 2's peer-adoption rows where the benchmark rewrite had dropped it.
 - Reworked Step 2 into side-by-side columns: what peers track, and how your own shortlist compares, including metrics no peer tracks.
 - Grouped the benchmark filters into cohort and optional narrowing, with labels and choices matching the wizard.

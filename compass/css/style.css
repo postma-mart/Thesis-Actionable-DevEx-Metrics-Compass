@@ -5299,6 +5299,16 @@ a {
     margin: 0;
 }
 
+.suggested-metrics-tabs[hidden] {
+    display: none;
+}
+
+.suggested-metrics-description {
+    color: #666;
+    font-size: 11px;
+    margin: 8px 0 4px;
+}
+
 .suggested-metrics-header:focus-visible,
 .suggested-metrics-show-more:focus-visible {
     outline: 2px solid #1b1aff;
@@ -5316,10 +5326,6 @@ a {
     font-weight: 700;
     margin-top: 8px;
     padding: 6px;
-}
-
-.suggested-metrics-show-more[hidden] {
-    display: none;
 }
 
 .suggested-metrics-show-more--waiting {

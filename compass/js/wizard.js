@@ -712,12 +712,15 @@ function previousContextProfilingQuestion() {
     renderContextProfilingQuestion();
 }
 
-function editContextProfile() {
+function editContextProfile(questionKey = '') {
     if (currentRole !== ROLE.NEWCOMER || !hasCompletedContextProfile()) return;
 
     const answers = completedContextProfileAnswers || contextProfilingState.answers;
+    const questionIndex = questionKey
+        ? CONTEXT_PROFILE_QUESTIONS.findIndex(question => question.key === questionKey)
+        : 0;
     contextProfilingState = {
-        questionIndex: 0,
+        questionIndex: questionIndex >= 0 ? questionIndex : 0,
         answers: Object.fromEntries(Object.entries(answers).map(([key, value]) => [
             key,
             Array.isArray(value) ? [...value] : value
