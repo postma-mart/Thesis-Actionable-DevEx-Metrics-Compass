@@ -780,6 +780,53 @@ document.getElementById('context-gate-edit-profile')?.addEventListener('click', 
     editContextProfile();
 });
 
+// BEGIN TEMPORARY PROFILING PROTOTYPING SHORTCUTS
+(() => {
+    const navigation = document.querySelector('#context-profiling-step .wizard-nav');
+    if (!navigation) return;
+
+    const actions = document.createElement('div');
+    actions.className = 'wizard-nav';
+
+    const randomizeButton = document.createElement('button');
+    randomizeButton.className = 'wizard-back-btn';
+    randomizeButton.type = 'button';
+    randomizeButton.textContent = 'Randomize';
+    randomizeButton.addEventListener('click', () => {
+        const answers = createContextProfileAnswers();
+        CONTEXT_PROFILE_QUESTIONS.forEach(question => {
+            const options = question.options.map(option =>
+                typeof option === 'string' ? option : option.value
+            );
+            if (question.key === 'friction') {
+                if (Math.random() < 1 / options.length) {
+                    answers.friction = [CONTEXT_PROFILE_UNSURE_VALUE];
+                    return;
+                }
+
+                const frictionOptions = options.filter(value => value !== CONTEXT_PROFILE_UNSURE_VALUE);
+                for (let index = frictionOptions.length - 1; index > 0; index--) {
+                    const swapIndex = Math.floor(Math.random() * (index + 1));
+                    [frictionOptions[index], frictionOptions[swapIndex]] =
+                        [frictionOptions[swapIndex], frictionOptions[index]];
+                }
+                const selectionCount = 1 + Math.floor(Math.random() * Math.min(3, frictionOptions.length));
+                answers.friction = frictionOptions.slice(0, selectionCount);
+                return;
+            }
+
+            const answer = options[Math.floor(Math.random() * options.length)];
+            answers[question.key] = answer;
+        });
+        contextProfilingState = { questionIndex: 0, answers };
+        completeContextProfiling();
+    });
+
+    actions.append(randomizeButton);
+    navigation.after(actions);
+})();
+// END TEMPORARY PROFILING PROTOTYPING SHORTCUTS
+
 // ─── Go-back links (shared across role/start-choice/question/company-list steps) ─
 
 document.querySelectorAll('.go-back-btn').forEach(button => {
