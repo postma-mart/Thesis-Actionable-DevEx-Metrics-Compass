@@ -200,7 +200,7 @@ function buildInsights(allSelected) {
     if (goalAnswer && !goalIsUncertain) {
         const goalCount = allSelected.filter(m => m.outcome_goals === goalAnswer).length;
         addInsight({
-            text: `${goalCount} of ${allSelected.length} shortlisted metrics serve your goal, <strong>${escapeContextHtml(goalAnswer)}</strong>.`,
+            text: `${goalCount} of ${allSelected.length} shortlisted metrics serve your ${CONTEXT_PROFILE_QUESTION_LABELS.goal.toLowerCase()}, <strong>${escapeContextHtml(goalAnswer)}</strong>.`,
             section: goalCount > 0 ? 'looksFine' : 'needsReview'
         });
     }
@@ -232,7 +232,7 @@ function buildInsights(allSelected) {
         const roadmapCapacity = monthlyBudget * phaseCount;
         const bandwidthDescription = bandwidthIsUncertain
             ? `the assumed ${monthlyBudget}h/month (you chose “Not sure yet”)`
-            : `your ${monthlyBudget}h/month bandwidth`;
+            : `your available time per month (${monthlyBudget}h)`;
         let effortMessage = `Total effort ${totalEffort}h against ${bandwidthDescription}; the roadmap budget is ${monthlyBudget}h per phase (${roadmapCapacity}h across 90 days).`;
         if (totalEffort > roadmapCapacity) {
             effortMessage += ` The shortlist exceeds the full 90-day capacity by ${totalEffort - roadmapCapacity}h.`;
@@ -247,7 +247,7 @@ function buildInsights(allSelected) {
         });
     } else {
         addInsight({
-            text: 'Effort can be estimated, but the bandwidth comparison is unavailable because no monthly capacity answer was recorded.',
+            text: 'Effort can be estimated, but there is no recorded answer for time per month.',
             section: 'looksFine'
         });
     }
@@ -261,17 +261,17 @@ function buildInsights(allSelected) {
         })).filter(item => item.failures.length > 0);
         if (gateConflicts.length > 0) {
             const names = gateConflicts.map(({ metric, failures }) => {
-                const details = failures.map(failure => escapeContextHtml(failure.message)).join('; ');
-                return `<strong>${escapeContextHtml(metric.name)}</strong> (${details})`;
-            }).join(', ');
+                const details = failures.map(formatContextPrerequisiteGateFailure).join('; ');
+                return `<strong>${escapeContextHtml(metric.name)}</strong>: ${CONTEXT_PREREQUISITE_FAILURE_LABEL} — ${details}`;
+            }).join('; ');
             addInsight({
-                text: `${gateConflicts.length} shortlisted pick${gateConflicts.length === 1 ? '' : 's'} exceed${gateConflicts.length === 1 ? 's' : ''} your selected setup or developer-time limits. These are overrides you can keep if intentional: ${names}.`,
+                text: `${gateConflicts.length} shortlisted pick${gateConflicts.length === 1 ? '' : 's'} exceed${gateConflicts.length === 1 ? 's' : ''} your selected ${CONTEXT_PROFILE_QUESTION_LABELS.techLevel.toLowerCase()} or ${CONTEXT_PROFILE_QUESTION_LABELS.teamIntrusion.toLowerCase()} limits. These are overrides you can keep if intentional: ${names}.`,
                 section: 'needsReview'
             });
         }
     } else {
         addInsight({
-            text: 'Gate conflicts cannot be checked because setup and developer-time profile answers are incomplete.',
+            text: `Gate conflicts cannot be checked because your ${CONTEXT_PROFILE_QUESTION_LABELS.techLevel.toLowerCase()} and ${CONTEXT_PROFILE_QUESTION_LABELS.teamIntrusion.toLowerCase()} answers are incomplete.`,
             section: 'looksFine'
         });
     }

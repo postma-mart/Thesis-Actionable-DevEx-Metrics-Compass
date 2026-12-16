@@ -29,6 +29,15 @@ const BANDWIDTH_TIERS = Object.freeze([
     })
 ]);
 
+const CONTEXT_PROFILE_QUESTION_LABELS = Object.freeze({
+    releaseFrequency: 'Release frequency',
+    bandwidth: 'Time per month',
+    goal: 'Goal',
+    techLevel: 'Setup',
+    teamIntrusion: 'Developer input',
+    friction: 'Friction area'
+});
+
 const PROFILE_COHORT_FIELD_MAP = Object.freeze({
     releaseFrequency: 'cohort_releaseFrequency',
     goal: 'cohort_goal',
@@ -72,9 +81,19 @@ function getCohortFieldKey(key) {
     return COHORT_FIELD_MAP[key];
 }
 
+document.querySelectorAll('[data-profile-question-label]').forEach(element => {
+    const label = CONTEXT_PROFILE_QUESTION_LABELS[element.dataset.profileQuestionLabel];
+    if (label) {
+        element.textContent = element.dataset.profileQuestionLabelCase === 'lower'
+            ? label.toLowerCase()
+            : label;
+    }
+});
+
 window.COHORT_FIELD_MAP = COHORT_FIELD_MAP;
 window.PROFILE_COHORT_FIELD_MAP = PROFILE_COHORT_FIELD_MAP;
 window.COHORT_VALUE_MAP = COHORT_VALUE_MAP;
+window.CONTEXT_PROFILE_QUESTION_LABELS = CONTEXT_PROFILE_QUESTION_LABELS;
 window.BANDWIDTH_TIERS = BANDWIDTH_TIERS;
 window.getCohortFieldKey = getCohortFieldKey;
 window.mapProfileToCohortFields = mapProfileToCohortFields;

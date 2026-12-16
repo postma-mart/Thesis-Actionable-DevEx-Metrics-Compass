@@ -122,19 +122,6 @@
                     <div id="suggested-metrics-list" class="context-ranking-list suggested-metrics-list" role="tabpanel" aria-labelledby="suggested-metrics-tab-profile" aria-live="polite"></div>
                 </div>
             </aside>
-            <!-- First-time hint pointing at a metric to teach that the outer ring is clickable -->
-            <svg id="metric-hint-arrow-svg" class="metric-hint-arrow-svg" style="display:none;">
-                <defs>
-                    <marker id="metric-hint-arrowhead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-                        <path d="M0,0 L6,3 L0,6 Z" fill="#1B1AFF"></path>
-                    </marker>
-                </defs>
-                <path id="metric-hint-arrow-path" d="" marker-end="url(#metric-hint-arrowhead)"></path>
-            </svg>
-            <div id="metric-hint-bubble" class="metric-hint-bubble" style="display:none;">
-                <span id="metric-hint-text"></span>
-            </div>
-
             <button id="clear-filters-chart" class="clear-filters-chart-btn" style="display: none;" onclick="clearAllFilters()">Clear all filters</button>
 
             <button id="report-missing-chart-btn" class="report-missing-chart-btn" style="display: none;" onclick="window.openReportMetricOverlay('missing_metric', null)">Report something missing</button>
@@ -288,8 +275,8 @@
                     <button id="context-gate-why-toggle" type="button" aria-expanded="false" aria-controls="context-gate-why">Why?</button>
                 </div>
                 <div id="context-gate-why" class="context-gate-notice-why" hidden>
-                    <p><strong id="context-gate-setup-count"></strong> need more setup than you chose.</p>
-                    <p><strong id="context-gate-developer-time-count"></strong> need more time from your developers.</p>
+                    <p><strong id="context-gate-setup-count"></strong> need more <span data-profile-question-label="techLevel" data-profile-question-label-case="lower"></span> than you chose.</p>
+                    <p><strong id="context-gate-developer-time-count"></strong> need more <span data-profile-question-label="teamIntrusion" data-profile-question-label-case="lower"></span> than you chose.</p>
                     <p><strong id="context-gate-both-count"></strong> need both.</p>
                     <a id="context-gate-edit-profile" href="#">Change your answers</a>
                 </div>
@@ -488,8 +475,8 @@
 
                 <div class="filter-group benchmark-comparison-section">
                     <div class="benchmark-filter-actions">
-                        <button id="benchmark-reset-context" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-context-btn" type="button">Reset to my context</button>
-                        <button id="benchmark-show-all-peers" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-show-all-peers-btn" type="button">Show all peers</button>
+                        <button id="benchmark-reset-context" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-context-btn" type="button">🔄 Reset to my context</button>
+                        <button id="benchmark-show-all-peers" class="next-step-btn next-step-btn--secondary roadmap-action-btn benchmark-show-all-peers-btn" type="button">👥 Show all peers</button>
                     </div>
                     <div class="benchmark-filter-groups">
                         <section class="benchmark-filter-group">
@@ -499,15 +486,15 @@
                             </div>
                             <div class="benchmark-filters" id="benchmark-filters">
                                 <label class="benchmark-filter">
-                                    <span>Release frequency</span>
+                                    <span data-profile-question-label="releaseFrequency"></span>
                                     <select id="benchmark-releaseFrequency" class="company-dropdown" data-cohort-filter="releaseFrequency"></select>
                                 </label>
                                 <label class="benchmark-filter">
-                                    <span>Time per month</span>
+                                    <span data-profile-question-label="bandwidth"></span>
                                     <select id="benchmark-bandwidth" class="company-dropdown" data-cohort-filter="bandwidth"></select>
                                 </label>
                                 <label class="benchmark-filter">
-                                    <span>Goal</span>
+                                    <span data-profile-question-label="goal"></span>
                                     <select id="benchmark-goal" class="company-dropdown" data-cohort-filter="goal"></select>
                                 </label>
                             </div>
@@ -519,15 +506,15 @@
                             </div>
                             <div class="benchmark-filters">
                                 <label class="benchmark-filter">
-                                    <span>Setup</span>
+                                    <span data-profile-question-label="techLevel"></span>
                                     <select id="benchmark-techLevel" class="company-dropdown" data-cohort-filter="techLevel"></select>
                                 </label>
                                 <label class="benchmark-filter">
-                                    <span>Developer input</span>
+                                    <span data-profile-question-label="teamIntrusion"></span>
                                     <select id="benchmark-teamIntrusion" class="company-dropdown" data-cohort-filter="teamIntrusion"></select>
                                 </label>
                                 <label class="benchmark-filter benchmark-filter--friction">
-                                    <span>Friction area</span>
+                                    <span data-profile-question-label="friction"></span>
                                     <select id="benchmark-friction" class="company-dropdown" data-cohort-filter="friction"></select>
                                 </label>
                             </div>
@@ -787,7 +774,7 @@
                 <h2 id="ranking-help-title">How metrics are ranked</h2>
                 <p>Capability gates run before scoring:</p>
                 <ul>
-                    <li>Metrics that need more setup or more developer time than you chose are excluded.</li>
+                    <li>Metrics that need more <span data-profile-question-label="techLevel" data-profile-question-label-case="lower"></span> or more <span data-profile-question-label="teamIntrusion" data-profile-question-label-case="lower"></span> than you chose are excluded.</li>
                 </ul>
                 <p>Excluded metrics are listed with their reason. Remaining metrics are scored out of 100:</p>
                 <table>
@@ -795,9 +782,9 @@
                         <tr><th>Component</th><th>Max</th><th>How it is awarded</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td>Goal</td><td>45</td><td>All or nothing — the metric's outcome goal matches the outcome you want to improve</td></tr>
-                        <tr><td>Friction</td><td>35</td><td>Ranked by your selection: first 35 points, second 20, third 10</td></tr>
-                        <tr><td>Bandwidth</td><td>0–10</td><td>Graded — how well the metric's setup effort fits your available monthly time</td></tr>
+                        <tr><td data-profile-question-label="goal"></td><td>45</td><td>All or nothing — the metric's outcome goal matches the outcome you want to improve</td></tr>
+                        <tr><td data-profile-question-label="friction"></td><td>35</td><td>Ranked by your selection: first 35 points, second 20, third 10</td></tr>
+                        <tr><td data-profile-question-label="bandwidth"></td><td>0–10</td><td>Graded — how well the metric's setup effort fits the time you can give each month</td></tr>
                         <tr><td>Consensus</td><td>0–10</td><td>Graded — how widely the metric is used across the companies and frameworks in the catalog</td></tr>
                     </tbody>
                 </table>

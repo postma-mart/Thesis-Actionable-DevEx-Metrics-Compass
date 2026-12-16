@@ -359,16 +359,30 @@ const CONTEXT_PREREQUISITE_GATES = [
     {
         field: 'tech_level',
         answerKey: 'techLevel',
-        label: 'Setup',
+        label: CONTEXT_PROFILE_QUESTION_LABELS.techLevel,
         levels: ['Low', 'Partial', 'High']
     },
     {
         field: 'team_intrusion',
         answerKey: 'teamIntrusion',
-        label: 'Developer time',
+        label: CONTEXT_PROFILE_QUESTION_LABELS.teamIntrusion,
         levels: ['Passive Only', 'Light Participation', 'Active Collaboration']
     }
 ];
+
+const CONTEXT_PREREQUISITE_FAILURE_LABEL = 'Prerequisites not met';
+
+function getContextProfileAnswerLabel(answerKey, value) {
+    const question = CONTEXT_PROFILE_QUESTIONS.find(item => item.key === answerKey);
+    const option = question?.options.find(item => item.value === value);
+    return option?.label || value;
+}
+
+function formatContextPrerequisiteGateFailure(failure) {
+    const required = String(failure.required).toLowerCase();
+    const selected = String(failure.selected).toLowerCase();
+    return `${escapeContextHtml(failure.label)}: needs <em>${escapeContextHtml(required)}</em>, you chose <em>${escapeContextHtml(selected)}</em>`;
+}
 
 function getContextPrerequisiteGateFailures(metric, answers) {
     const catalogMetric = originalData.find(item => String(item.id) === String(metric.id));
@@ -383,14 +397,16 @@ function getContextPrerequisiteGateFailures(metric, answers) {
         return requiredLevel >= 0 && selectedLevel >= 0 && requiredLevel > selectedLevel
             ? [{
                 answerKey: gate.answerKey,
-                message: `${gate.label}: requires ${required}, you selected ${selected}`
+                label: gate.label,
+                required: getContextProfileAnswerLabel(gate.answerKey, required),
+                selected: getContextProfileAnswerLabel(gate.answerKey, selected)
             }]
             : [];
     });
 }
 
 function getContextPrerequisiteFailures(metric, answers) {
-    return getContextPrerequisiteGateFailures(metric, answers).map(failure => failure.message);
+    return getContextPrerequisiteGateFailures(metric, answers);
 }
 
 function getContextGateRemainingMetricCount(answerKey, value) {
@@ -560,8 +576,8 @@ function getContextExcludedMetrics() {
             if (prerequisiteFailures.length > 0) {
                 return {
                     metric,
-                    reason: 'Prerequisites Not Met',
-                    reasonDetail: prerequisiteFailures.join('; ')
+                    reason: CONTEXT_PREREQUISITE_FAILURE_LABEL,
+                    prerequisiteFailures
                 };
             }
 

@@ -9,6 +9,8 @@ const ROADMAP_ESTIMATES = { easy: 2, moderate: 8, complex: 20, hard: 20 };
 const ROADMAP_BUDGETS = Object.freeze(
     Object.fromEntries(BANDWIDTH_TIERS.map(tier => [tier.key, tier.hours]))
 );
+const CONTEXT_GATE_ANSWERS_LABEL =
+    `${CONTEXT_PROFILE_QUESTION_LABELS.techLevel} and ${CONTEXT_PROFILE_QUESTION_LABELS.teamIntrusion} answers`;
 let roadmapState = null;
 let roadmapUnlocked = false;
 let roadmapDragDropHandled = false;
@@ -117,7 +119,7 @@ function renderRoadmapCollectionGateNotice() {
 
     let message;
     if (gatedTypes.length === 2) {
-        message = 'Your selected technical-capacity and team-participation limits rule out all qualitative and quantitative metrics, so no collection type is available for this plan.';
+        message = `None of the qualitative or quantitative metrics fit your ${CONTEXT_GATE_ANSWERS_LABEL}, so no collection type is available for this plan.`;
     } else {
         const gatedType = gatedTypes[0];
         const otherType = gatedType === 'qualitative' ? 'quantitative' : 'qualitative';
@@ -126,10 +128,10 @@ function renderRoadmapCollectionGateNotice() {
 
         if (otherStatus === 'available') {
             message = gatedType === 'qualitative'
-                ? 'Your selected technical-capacity and team-participation limits rule out all qualitative metrics, so your plan will be quantitative-only. Quantitative metrics show what changed, but not why.'
-                : 'Your selected technical-capacity and team-participation limits rule out all quantitative metrics, so your plan will be qualitative-only. Qualitative metrics can explain why, but not what changed automatically.';
+                ? `None of the qualitative metrics fit your ${CONTEXT_GATE_ANSWERS_LABEL}, so your plan will be quantitative-only. Quantitative metrics show what changed, but not why.`
+                : `None of the quantitative metrics fit your ${CONTEXT_GATE_ANSWERS_LABEL}, so your plan will be qualitative-only. Qualitative metrics can explain why, but not what changed automatically.`;
         } else {
-            message = `Your selected technical-capacity and team-participation limits rule out every ${gatedLabel} metric in this ranking.`;
+            message = `None of the ${gatedLabel} metrics fit your ${CONTEXT_GATE_ANSWERS_LABEL}.`;
         }
     }
 
@@ -139,7 +141,7 @@ function renderRoadmapCollectionGateNotice() {
 function renderRoadmapEmptySlot(type) {
     const label = type === 'qualitative' ? 'qualitative' : 'quantitative';
     if (contextGateCollectionStatus[type] === 'gated') {
-        return `<span class="roadmap-slot-empty roadmap-slot-empty--gated">No ${label} metrics meet your selected technical-capacity and team-participation limits.</span>`;
+        return `<span class="roadmap-slot-empty roadmap-slot-empty--gated">None of the ${label} metrics fit your ${CONTEXT_GATE_ANSWERS_LABEL}, so this slot stays empty.</span>`;
     }
     return `<span class="roadmap-slot-empty">Drop a ${label} metric</span>`;
 }
@@ -247,8 +249,11 @@ function renderRoadmapCard(metric, expectedType = null) {
     const peerAdoption = typeof getPeerAdoption === 'function'
         ? getPeerAdoption(metric.id)
         : null;
+    const peerAdoptionValue = peerAdoption && expectedType && Number.isFinite(peerAdoption.percentage)
+        ? `${peerAdoption.percentage}%`
+        : peerAdoption?.valueLabel;
     const benchmarkBadge = peerAdoption
-        ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(peerAdoption.label)}">🔥 ${escapeContextHtml(peerAdoption.valueLabel)}</span>`
+        ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(peerAdoption.label)}">🔥 ${escapeContextHtml(peerAdoptionValue)}</span>`
         : '';
     const difficultyLabel = difficulty.label === 'E' ? 'Easy' : difficulty.label === 'M' ? 'Med' : 'Hard';
     const hasRankedScore = Number.isFinite(metric.roadmapScore);
@@ -703,8 +708,8 @@ function renderContextRankingCards(rankedMetrics) {
         const frictionSelections = contextFrictionSelections(answers.friction);
         const frictionOrdinal = ['first', 'second', 'third'][item.frictionRank - 1];
         const frictionResult = item.frictionRank
-            ? `Matches ${item.frictionMatch}, your ${frictionOrdinal} friction area (${item.breakdown.friction} points).`
-            : 'Matches none of your selected friction areas (0 points).';
+            ? `Matches ${item.frictionMatch}, your ${frictionOrdinal} ${CONTEXT_PROFILE_QUESTION_LABELS.friction.toLowerCase()} (${item.breakdown.friction} points).`
+            : `Matches none of your selected ${CONTEXT_PROFILE_QUESTION_LABELS.friction.toLowerCase()}s (0 points).`;
         const frictionTooltip = `${frictionResult} Your priorities: ${frictionSelections.length ? frictionSelections.join(', ') : 'No specific friction area'}. This metric category: ${item.cardsortGroup || 'Unknown'}.`;
         const shortlistClass = clickedMetrics.some(shortlisted =>
             String(shortlisted.id) === String(metric.id)
@@ -717,9 +722,9 @@ function renderContextRankingCards(rankedMetrics) {
                     <span class="context-ranking-score" title="${accessibleTotalScoreExplanation}" aria-label="${accessibleTotalScoreExplanation}">🎯 ${metric.roadmapScore}/100</span>
                 </div>
                 <div class="context-ranking-chips">
-                    ${scoreChip('Goal', item.breakdown.goal, 45, `45 points if the metric's outcome goal matches the outcome you want to improve. All or nothing. Your goal: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
-                    ${scoreChip('Friction', item.breakdown.friction, 35, frictionTooltip)}
-                    ${scoreChip('Bandwidth', item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits your monthly time. 4h: Easy 10, Moderate 2, Complex 0; 8h: Easy 10, Moderate 3; 24h: Moderate 10, Easy 8, Complex 2; 40h: Complex 10, Moderate 8, Easy 6. Your bandwidth: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
+                    ${scoreChip(CONTEXT_PROFILE_QUESTION_LABELS.goal, item.breakdown.goal, 45, `45 points if the metric's outcome goal matches the outcome you want to improve. All or nothing. Your ${CONTEXT_PROFILE_QUESTION_LABELS.goal}: ${answers.goal || 'Unknown'}. This metric: ${item.outcomeGoal || 'Unknown'}.`)}
+                    ${scoreChip(CONTEXT_PROFILE_QUESTION_LABELS.friction, item.breakdown.friction, 35, frictionTooltip)}
+                    ${scoreChip(CONTEXT_PROFILE_QUESTION_LABELS.bandwidth, item.breakdown.bandwidth, 10, `Up to 10 points for how well the metric's setup effort fits the time you can give each month. 4h: Easy 10, Moderate 2, Complex 0; 8h: Easy 10, Moderate 3; 24h: Moderate 10, Easy 8, Complex 2; 40h: Complex 10, Moderate 8, Easy 6. Your ${CONTEXT_PROFILE_QUESTION_LABELS.bandwidth.toLowerCase()}: ${bandwidthLabel}. This metric: ${item.ease || 'Unknown'} effort.`)}
                     ${scoreChip('Consensus', item.breakdown.consensus, 10, `Up to 10 points based on how widely this metric is used across the companies and frameworks in the catalog, capped at 30 mentions. This metric: ${mentions} mentions.`)}
                 </div>
             </article>
@@ -731,7 +736,11 @@ function renderExcludedContextRankingCards(excludedMetrics, rankedCount) {
     return excludedMetrics.map((item, index) => {
         const metric = item.metric;
         const reasonLabel = escapeContextHtml(item.reason || 'Excluded');
-        const reasonDetail = escapeContextHtml(item.reasonDetail || item.reason || 'Excluded from recommendations');
+        const isPrerequisiteFailure = item.reason === CONTEXT_PREREQUISITE_FAILURE_LABEL;
+        const reasonDetail = isPrerequisiteFailure
+            ? `${item.prerequisiteFailures.map(formatContextPrerequisiteGateFailure).join('; ')}.`
+            : escapeContextHtml(item.reasonDetail || item.reason || 'Excluded from recommendations');
+        const reasonSeparator = isPrerequisiteFailure ? ' — ' : ': ';
         const shortlistClass = clickedMetrics.some(shortlisted =>
             String(shortlisted.id) === String(metric.id)
         ) ? ' shortlist-highlight' : '';
@@ -743,7 +752,7 @@ function renderExcludedContextRankingCards(excludedMetrics, rankedCount) {
                     <h3>${escapeContextHtml(metric.name || 'Unnamed metric')}</h3>
                     <span class="context-ranking-status">Excluded</span>
                 </div>
-                <div class="context-ranking-explanation">💡 <strong>${reasonLabel}:</strong> ${reasonDetail}</div>
+                <div class="context-ranking-explanation">💡 <strong>${reasonLabel}</strong>${reasonSeparator}${reasonDetail}</div>
             </article>
         `;
     }).join('');

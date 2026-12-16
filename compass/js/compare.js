@@ -4,7 +4,7 @@
 
 const SORT_CARD_TOOLTIPS = {
     category: 'Group metrics by their top-level DevEx category (e.g. Performance, Developer Experience, Process).',
-    outcome:  'Group by intended outcome goal: Developer Experience, Product Excellence, or Organizational Effectiveness.',
+    outcome:  `Group by ${CONTEXT_PROFILE_QUESTION_LABELS.goal.toLowerCase()}: Developer Experience, Product Excellence, or Organizational Effectiveness.`,
     maturity: 'Group by collection maturity: Getting started (easy), Established (moderate), or Advanced (complex).',
     datatype: 'Group by data collection method: Self-reported (surveys, pop-ups) or Automated (logs, telemetry).',
     ai:       'Group by AI-specific focus area: AI Impact, Utilization, or Cost.',
@@ -156,14 +156,7 @@ const BENCHMARK_FILTER_KEYS = [
     ...CORE_BENCHMARK_FILTER_KEYS,
     ...OPTIONAL_BENCHMARK_FILTER_KEYS
 ];
-const BENCHMARK_FILTER_LABELS = {
-    releaseFrequency: 'Release frequency',
-    bandwidth: 'Monthly bandwidth',
-    goal: 'Goal',
-    techLevel: 'Technical capacity',
-    teamIntrusion: 'Team participation',
-    friction: 'Friction areas'
-};
+const BENCHMARK_FILTER_LABELS = CONTEXT_PROFILE_QUESTION_LABELS;
 let benchmarkFilters = {
     releaseFrequency: '',
     bandwidth: '',

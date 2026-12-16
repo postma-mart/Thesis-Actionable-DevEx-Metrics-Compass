@@ -274,9 +274,11 @@ function updateContextGateNotice(gatedMetrics, totalMetrics) {
     setupCountElement.textContent = setupCount;
     developerTimeCountElement.textContent = developerTimeCount;
     bothCountElement.textContent = bothCount;
+    const setupLabel = CONTEXT_PROFILE_QUESTION_LABELS.techLevel.toLowerCase();
+    const developerInputLabel = CONTEXT_PROFILE_QUESTION_LABELS.teamIntrusion.toLowerCase();
     message.textContent = showContextGateExcludedMetrics
-        ? `Showing ${count} of ${totalMetrics} metrics that would otherwise be hidden — they need more setup or more developer time than you chose.`
-        : `${count} of ${totalMetrics} metrics are hidden — they need more setup or more developer time than you chose.`;
+        ? `Showing ${count} of ${totalMetrics} metrics that would otherwise be hidden — they need more ${setupLabel} or ${developerInputLabel} than you chose.`
+        : `${count} of ${totalMetrics} metrics are hidden — they need more ${setupLabel} or ${developerInputLabel} than you chose.`;
     toggle.textContent = showContextGateExcludedMetrics ? 'Hide excluded metrics' : 'Show them anyway';
     toggle.setAttribute('aria-expanded', String(showContextGateExcludedMetrics));
     whyToggle.setAttribute('aria-expanded', String(!why.hidden));
@@ -368,7 +370,6 @@ function filterData() {
 
     if (actualMatchingMetrics.length === 0) {
         if (chart) { chart.dispose(); chart = null; }
-        if (typeof hideMetricClickHint === 'function') hideMetricClickHint();
         noMetricsMessage.style.display = 'block';
         if (reportMissingChartBtn) reportMissingChartBtn.style.display = 'block';
         updateMetricsCount(actualMatchingMetrics);
