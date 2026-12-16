@@ -347,16 +347,47 @@ function getBenchmarkMetricCounts(profiles = getMatchingBenchmarkProfiles()) {
     return counts;
 }
 
+function getBenchmarkCohort() {
+    const profiles = getMatchingBenchmarkProfiles();
+    return {
+        profiles,
+        counts: getBenchmarkMetricCounts(profiles),
+        filtered: benchmarkFiltersActive()
+    };
+}
+
+function getPeerAdoption(metricId, cohort = getBenchmarkCohort()) {
+    const trackedCount = cohort.counts.get(String(metricId)) || 0;
+    const peerCount = cohort.profiles.length;
+    const percentage = peerCount > 0 ? Math.round((trackedCount / peerCount) * 100) : null;
+    const cohortDescription = cohort.filtered
+        ? `${peerCount.toLocaleString()} matching peers`
+        : `all ${peerCount.toLocaleString()} peers`;
+
+    return {
+        percentage,
+        trackedCount,
+        peerCount,
+        valueLabel: peerCount > 0
+            ? `${percentage}% · ${trackedCount.toLocaleString()} peer${trackedCount === 1 ? '' : 's'}`
+            : 'No comparable teams match the current cohort.',
+        label: peerCount > 0
+            ? `Tracked by ${percentage}% (${trackedCount.toLocaleString()} peer${trackedCount === 1 ? '' : 's'}) of ${cohortDescription}`
+            : 'No comparable teams match the current cohort.'
+    };
+}
+
 function renderBenchmarkResults() {
     const diffView = document.getElementById('diff-view');
     if (!diffView) return;
-    const profiles = getMatchingBenchmarkProfiles();
+    const cohort = getBenchmarkCohort();
+    const profiles = cohort.profiles;
     const filterSummary = BENCHMARK_FILTER_KEYS
         .filter(key => benchmarkFilters[key])
         .map(key => `${BENCHMARK_FILTER_LABELS[key]}: ${benchmarkFilters[key]}`)
         .join(' · ');
 
-    const counts = getBenchmarkMetricCounts(profiles);
+    const counts = cohort.counts;
     const metricsById = new Map(
         originalData
             .filter(metric => metric.type)
@@ -375,23 +406,20 @@ function renderBenchmarkResults() {
         .map(metric => ({ metric, count: counts.get(String(metric.id)) || 0 }))
         .sort((a, b) => b.count - a.count || a.metric.name.localeCompare(b.metric.name));
 
-    const renderMetricRow = ({ metric, count }, { hidden = false } = {}) => {
-        const percentage = profiles.length ? Math.round(count / profiles.length * 100) : 0;
+    const renderMetricRow = ({ metric }, { hidden = false } = {}) => {
+        const peerAdoption = getPeerAdoption(metric.id, cohort);
+        const percentage = peerAdoption.percentage ?? 0;
         const shortlisted = shortlistedIds.has(String(metric.id));
         const shortlistClass = shortlisted ? ' diff-metric-row--shortlisted shortlist-highlight' : '';
         const moreClass = hidden ? ' benchmark-metric-row--more' : '';
-        const cohortDescription = benchmarkFiltersActive()
-            ? `${profiles.length} matching peers`
-            : `all ${profiles.length} peers`;
-        const peerCount = `${count.toLocaleString()} peer${count === 1 ? '' : 's'}`;
-        const benchmarkLabel = `Tracked by ${percentage}% (${peerCount}) of ${cohortDescription}`;
+        const benchmarkLabel = peerAdoption.label;
         return `<div class="diff-metric-row benchmark-metric-row${shortlistClass}${moreClass}"${hidden ? ' hidden' : ''} data-metric-id="${metric.id}" role="button" tabindex="0">
             <span class="benchmark-adoption benchmark-adoption--${percentage >= 50 ? 'high' : percentage >= 20 ? 'medium' : 'low'}"
                   role="img" aria-label="${benchmarkLabel}" title="${benchmarkLabel}">
                 <span class="benchmark-adoption-track">
                     <span class="benchmark-adoption-fill" style="width: ${percentage}%"></span>
                 </span>
-                <span class="benchmark-adoption-value">${percentage}% · ${peerCount}</span>
+                <span class="benchmark-adoption-value">${peerAdoption.valueLabel}</span>
             </span>
             <span class="diff-metric-name">${escapeContextHtml(metric.name)}</span>
         </div>`;
@@ -439,7 +467,7 @@ function renderBenchmarkResults() {
         <div class="benchmark-results-header">
             <strong>${profiles.length
                 ? `Percentages below are out of ${benchmarkFiltersActive() ? `${profiles.length} matching peer${profiles.length === 1 ? '' : 's'}` : `all ${profiles.length} peers`}.`
-                : 'No peers match these filters; shortlisted metrics are shown at 0% adoption.'}</strong>
+                : 'No peers match these filters; peer adoption is unavailable.'}</strong>
             ${filterSummary ? `<span>${escapeContextHtml(filterSummary)}</span>` : ''}
         </div>
         ${columnMarkup}

@@ -303,7 +303,11 @@ function saveCompletedContextProfile() {
             Array.isArray(value) ? [...value] : value
         ])
     );
-    if (typeof updateBenchmarkContextAction === 'function') updateBenchmarkContextAction();
+    if (typeof applyBenchmarkContext === 'function') {
+        applyBenchmarkContext();
+    } else if (typeof updateBenchmarkContextAction === 'function') {
+        updateBenchmarkContextAction();
+    }
 }
 let contextRankingResults = [];
 let contextExcludedResults = [];

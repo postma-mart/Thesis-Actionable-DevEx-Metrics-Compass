@@ -244,12 +244,11 @@ function startRoadmapFromShortlist() {
 function renderRoadmapCard(metric, expectedType = null) {
     const difficulty = roadmapDifficulty(metric);
     const provenance = roadmapState.provenance[metric.id] === 'manual' ? 'Manually Added' : 'Suggested';
-    const benchmark = Array.isArray(window.mockCohortData) && window.mockCohortData.length > 0 &&
-        typeof window.calculateBenchmark === 'function'
-        ? calculateBenchmark(contextProfilingState.answers, metric.id, window.mockCohortData)
+    const peerAdoption = typeof getPeerAdoption === 'function'
+        ? getPeerAdoption(metric.id)
         : null;
-    const benchmarkBadge = benchmark
-        ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}% of ${benchmark.peerCount.toLocaleString()} peers</span>`
+    const benchmarkBadge = peerAdoption
+        ? `<span class="roadmap-card-benchmark" title="${escapeContextHtml(peerAdoption.label)}">🔥 ${escapeContextHtml(peerAdoption.valueLabel)}</span>`
         : '';
     const difficultyLabel = difficulty.label === 'E' ? 'Easy' : difficulty.label === 'M' ? 'Med' : 'Hard';
     const hasRankedScore = Number.isFinite(metric.roadmapScore);

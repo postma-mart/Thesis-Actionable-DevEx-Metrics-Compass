@@ -5,6 +5,7 @@
 - Split selection insights into "Needs review" and "Looks fine" sections using explicit per-insight classifications.
 - Renamed Step 3 to "Review Metrics," changed the Step 2 navigation label to "Review," clarified the step subtitle, and removed the unused Step 3 export controls and their implementation.
 - Extracted the roadmap PDF exporter into its own script while preserving its existing rendering and pagination logic.
+- Unified peer adoption calculations across the metric detail modal, Step 2 comparisons, and roadmap cards.
 
 ## 2026-12-14 -- Made Step 3 selection insights profile-aware
 

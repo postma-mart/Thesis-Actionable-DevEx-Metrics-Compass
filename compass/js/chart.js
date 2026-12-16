@@ -385,9 +385,8 @@ function buildTooltipContent(metricData, excludeId = null) {
     const metricAISpecificCategory = metricData.ai_specific_category;
     const metricOutcomeGoals = metricData.outcome_goals;
     const metricEaseOfCollection = metricData.ease_of_collection;
-    const benchmark = Array.isArray(window.mockCohortData) && window.mockCohortData.length > 0 &&
-        typeof window.calculateBenchmark === 'function'
-        ? calculateBenchmark(contextProfilingState.answers, metricId, window.mockCohortData)
+    const peerAdoption = typeof getPeerAdoption === 'function'
+        ? getPeerAdoption(metricId)
         : null;
 
     let typeTagClass = '';
@@ -518,10 +517,10 @@ function buildTooltipContent(metricData, excludeId = null) {
         <div class="metric-detail"><strong>Number of mentions:</strong> ${metricValue}</div>
         <div class="metric-detail"><strong>Companies:</strong> ${companyUsedByHtml}</div>
         <div class="metric-detail"><strong>Research:</strong> ${researchUsedByHtml}</div>
-        ${benchmark ? `
+        ${peerAdoption ? `
         <div class="metric-detail metric-benchmark-detail">
-            <strong>Adoption benchmark:</strong>
-            <span class="roadmap-card-benchmark" title="${escapeContextHtml(benchmark.label)}">🔥 ${benchmark.percentage}% of ${benchmark.peerCount.toLocaleString()} peers</span>
+            <strong>Peer adoption:</strong>
+            <span class="roadmap-card-benchmark" title="${escapeContextHtml(peerAdoption.label)}">🔥 ${escapeContextHtml(peerAdoption.valueLabel)}</span>
         </div>` : ''}
         <hr>
         <div class="metric-detail">
