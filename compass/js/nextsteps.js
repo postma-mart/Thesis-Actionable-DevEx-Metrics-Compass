@@ -1,4 +1,4 @@
-// ─── Step 3: Next Steps view ──────────────────────────────────────────────────
+// ─── Step 3: Review Metrics view ──────────────────────────────────────────────
 
 function renderNextStepsView() {
     const capturing = clickedMetrics.filter(m => m.collectionStatus === 'capturing');
@@ -7,7 +7,6 @@ function renderNextStepsView() {
 
     const emptyMsg   = document.getElementById('nextsteps-empty-msg');
     const columns    = document.getElementById('nextsteps-columns');
-    const hintText   = document.getElementById('nextsteps-hint-text');
 
     if (emptyMsg)  emptyMsg.style.display  = hasAny ? 'none' : '';
     if (columns)   columns.style.display   = hasAny ? '' : 'none';
@@ -24,41 +23,6 @@ function renderNextStepsView() {
 
     // Render insights panel
     renderInsights();
-
-    // Render saved comparisons
-    renderSavedComparisons();
-
-    // Update hint text
-    if (hintText) {
-        if (!hasAny) {
-            hintText.textContent = 'Explore metrics first and mark ones that interest you — they\'ll appear here.';
-        } else {
-            const total = capturing.length + planned.length;
-            const parts = [];
-            if (capturing.length > 0) parts.push(`${capturing.length} tracking`);
-            if (planned.length > 0) parts.push(`${planned.length} planned`);
-            hintText.textContent = `Summary of my ${total} shortlisted metrics (${parts.join(', ')}). Click any metric on the left to edit its status.`;
-        }
-    }
-
-    // Update export button state
-    const canExportCompassPdf = currentRole === ROLE.PRACTITIONER || currentRole === ROLE.RESEARCHER;
-    const hasExportableComparisons = canExportCompassPdf &&
-        savedComparisons && savedComparisons.length > 0;
-    const exportBtn = document.getElementById('download-pdf-nextsteps');
-    if (exportBtn) {
-        const canExport = hasAny || hasExportableComparisons;
-        exportBtn.hidden = !canExportCompassPdf;
-        exportBtn.disabled = !canExport;
-        exportBtn.style.opacity = canExport ? '' : '0.5';
-    }
-
-    const jsonExportBtn = document.getElementById('download-json-nextsteps');
-    if (jsonExportBtn) {
-        const canExport = hasAny || hasExportableComparisons;
-        jsonExportBtn.disabled = !canExport;
-        jsonExportBtn.style.opacity = canExport ? '' : '0.5';
-    }
 
     // Update clear button state
     const clearBtn = document.getElementById('clear-all-metrics-nextsteps');
@@ -78,11 +42,6 @@ function renderNextStepsView() {
         roadmapShortlistRequired.hidden = currentRole !== ROLE.NEWCOMER || clickedMetrics.length > 0;
     }
 
-    // Update copy-shortlist-link button state — nothing to share with an empty shortlist
-    const copyLinkBtn = document.getElementById('copy-shortlist-link-nextsteps');
-    if (copyLinkBtn) {
-        copyLinkBtn.disabled = clickedMetrics.length === 0;
-    }
 }
 
 function renderNextStepsList(containerId, metrics, isPlanned) {
@@ -181,113 +140,171 @@ function renderPlannedCard(metric) {
     `;
 }
 
-// ─── Saved comparisons section ───────────────────────────────────────────────
-
-function renderSavedComparisons() {
-    const el = document.getElementById('ns-saved-comparisons');
-    if (!el) return;
-
-    if (currentRole === ROLE.NEWCOMER || !savedComparisons || savedComparisons.length === 0) {
-        el.style.display = 'none';
-        el.innerHTML = '';
-        return;
-    }
-
-    const hasShortlist = c => c.leftType === 'shortlist' || c.rightType === 'shortlist';
-    const ordered = [...savedComparisons].sort((a, b) => hasShortlist(b) - hasShortlist(a));
-
-    const typeLabel = t => ({ company: 'company', framework: 'framework', maturity: 'maturity', outcome: 'outcome', companySize: 'company size', shortlist: 'shortlist' }[t] || t);
-
-    const cards = ordered.map((c) => {
-        const i = savedComparisons.indexOf(c);
-        const left   = c.leftOnlyMetrics.length;
-        const shared = c.sharedMetrics.length;
-        const right  = c.rightOnlyMetrics.length;
-        const total  = left + shared + right;
-
-        const leftPct   = total > 0 ? (left   / total * 100) : 0;
-        const sharedPct = total > 0 ? (shared / total * 100) : 0;
-        const rightPct  = total > 0 ? (right  / total * 100) : 0;
-
-        const barTitle = `${left} unique to ${escapeHtml(c.leftLabel)} · ${shared} shared · ${right} unique to ${escapeHtml(c.rightLabel)}`;
-        const cardTitle = `<span class="ns-comparison-title--left">${escapeHtml(c.leftLabel)} (${typeLabel(c.leftType)})</span> <span class="ns-comparison-title--vs">VS</span> <span class="ns-comparison-title--right">${escapeHtml(c.rightLabel)} (${typeLabel(c.rightType)})</span>`;
-
-        return `
-            <div class="ns-saved-comparison-card">
-                <div class="ns-saved-comparison-card-header">
-                    <span class="ns-comparison-title">${cardTitle}</span>
-                    <button class="nextsteps-metric-remove ns-remove-comparison" data-comparison-index="${i}" title="Remove from PDF">&#215;</button>
-                </div>
-                <div class="ns-comparison-bar sort-chart-bar-track" title="${barTitle}">
-                    ${leftPct   > 0 ? `<div class="sort-chart-bar-fill sort-chart-bar-fill--left"   style="width:${leftPct}%"></div>`   : ''}
-                    ${sharedPct > 0 ? `<div class="sort-chart-bar-fill sort-chart-bar-fill--shared" style="width:${sharedPct}%"></div>` : ''}
-                    ${rightPct  > 0 ? `<div class="sort-chart-bar-fill sort-chart-bar-fill--right"  style="width:${rightPct}%"></div>`  : ''}
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    el.style.display = '';
-    el.innerHTML = `
-        <div class="controls-title controls-title--download">Saved comparisons</div>
-        <p class="filter-description">Comparisons you've saved in Step 2 will be added to the PDF report. You may remove them here:</p>
-        <div class="ns-saved-comparisons-list">${cards}</div>
-    `;
-
-    el.querySelectorAll('.ns-remove-comparison').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const idx = parseInt(btn.dataset.comparisonIndex);
-            const removed = savedComparisons[idx];
-            if (removed) logEvent(TELEMETRY.COMPARISON_REMOVED_FROM_PDF, { leftValue: removed.leftValue, rightValue: removed.rightValue });
-            savedComparisons.splice(idx, 1);
-            if (typeof saveSavedComparisonsToLocalStorage === 'function') saveSavedComparisonsToLocalStorage();
-            if (typeof updateSaveButton === 'function') updateSaveButton();
-            renderSavedComparisons();
-        });
-    });
-}
-
 // ─── Insights panel ───────────────────────────────────────────────────────────
-
-// Renders a framework name as an in-app link that jumps to Step 1 filtered to that
-// framework (instead of linking out to the external source).
-function frameworkExploreLink(name, label = name) {
-    return `<a href="#" class="ns-insight-explore" onclick="event.preventDefault(); exploreFrameworkInStep1('${name}')">${label}</a>`;
-}
-
-// Jump to Step 1 and filter the sunburst to a single research framework's metrics.
-// Non-destructive: does not touch the shortlist. Mirrors the benchmark-framework handler.
-function exploreFrameworkInStep1(name) {
-    if (typeof switchToStep === 'function') switchToStep(STEP.EXPLORE);
-    clearAllFilters();
-    const dd = document.getElementById('research-dropdown');
-    if (dd) {
-        dd.value = name;
-        applySpecificFilter('specificFramework', name);
-        resetOtherSourceFilters('specificFramework');
-    }
-    onUserFilterChange();
-}
 
 function buildInsights(allSelected) {
     if (!allSelected || allSelected.length === 0) return [];
 
     const capturingInSelected = allSelected.filter(m => m.collectionStatus === 'capturing');
-    const plannedInSelected   = allSelected.filter(m => m.collectionStatus === 'planning');
+    const plannedInSelected = allSelected.filter(m => m.collectionStatus === 'planning');
+    const profileAnswers = completedContextProfileAnswers || contextProfilingState?.answers || {};
+    const chips = [];
+    const addInsight = insight => {
+        chips.push({
+            ...insight,
+            type: insight.section === 'looksFine' ? 'positive' : 'action'
+        });
+    };
+    const phaseCount = typeof ROADMAP_PHASES !== 'undefined' ? ROADMAP_PHASES.length : 3;
+    const slotsPerType = phaseCount;
+    const totalSlots = slotsPerType * 2;
 
-    const chips = []; // { text: string, type: 'positive' | 'action' | 'neutral' }
+    // 1. Shortlist size against the roadmap's fixed slot count.
+    const slotSurplus = Math.max(0, allSelected.length - totalSlots);
+    addInsight({
+        text: slotSurplus > 0
+            ? `${allSelected.length} shortlisted — the 90-day roadmap has ${totalSlots} slots, so ${slotSurplus} picks beyond the slot limit go to the backlog.`
+            : `${allSelected.length} shortlisted for ${totalSlots} roadmap slots — ${totalSlots - allSelected.length} slot${totalSlots - allSelected.length === 1 ? '' : 's'} remain by count.`,
+        section: allSelected.length < totalSlots ? 'needsReview' : 'looksFine'
+    });
 
-    // 1. No "planned to track" metrics
-    if (capturingInSelected.length > 0 && plannedInSelected.length === 0) {
-        chips.push({ text: 'All selected metrics are already being tracked — consider planning which ones to add next', type: 'action' });
+    // 2. Balance against the roadmap's three qualitative and three quantitative slots.
+    const qualitativeCount = allSelected.filter(m => String(m.type || '').toLowerCase() === 'qualitative').length;
+    const quantitativeCount = allSelected.filter(m => String(m.type || '').toLowerCase() === 'quantitative').length;
+    const bothCount = allSelected.filter(m => String(m.type || '').toLowerCase() === 'both').length;
+    const balanceParts = [
+        `${qualitativeCount} qualitative`,
+        `${quantitativeCount} quantitative`,
+        `the roadmap takes ${slotsPerType} of each`
+    ];
+    if (qualitativeCount < slotsPerType) {
+        const unfilled = slotsPerType - qualitativeCount;
+        balanceParts.push(`${unfilled} qualitative slot${unfilled === 1 ? '' : 's'} will be unfilled because only ${qualitativeCount} qualitative metric${qualitativeCount === 1 ? ' is' : 's are'} shortlisted`);
+    }
+    if (quantitativeCount < slotsPerType) {
+        const unfilled = slotsPerType - quantitativeCount;
+        balanceParts.push(`${unfilled} quantitative slot${unfilled === 1 ? '' : 's'} will be unfilled because only ${quantitativeCount} quantitative metric${quantitativeCount === 1 ? ' is' : 's are'} shortlisted`);
+    }
+    if (bothCount > 0) {
+        balanceParts.push(`${bothCount} mixed-type pick${bothCount === 1 ? '' : 's'} cannot fill the dedicated slots and remain in the backlog`);
+    }
+    addInsight({
+        text: `${balanceParts.join(' — ')}.`,
+        section: qualitativeCount < slotsPerType || quantitativeCount < slotsPerType ? 'needsReview' : 'looksFine'
+    });
+
+    // 3. Alignment with the user's selected primary outcome goal.
+    const goalAnswer = profileAnswers.goal;
+    const goalIsUncertain = typeof CONTEXT_PROFILE_UNSURE_VALUE !== 'undefined' &&
+        goalAnswer === CONTEXT_PROFILE_UNSURE_VALUE;
+    if (goalAnswer && !goalIsUncertain) {
+        const goalCount = allSelected.filter(m => m.outcome_goals === goalAnswer).length;
+        addInsight({
+            text: `${goalCount} of ${allSelected.length} shortlisted metrics serve your goal, <strong>${escapeContextHtml(goalAnswer)}</strong>.`,
+            section: goalCount > 0 ? 'looksFine' : 'needsReview'
+        });
     }
 
-    // 2. No "capturing" metrics yet
-    if (plannedInSelected.length > 0 && capturingInSelected.length === 0) {
-        chips.push({ text: 'None of your metrics are being collected yet — pick 1-3 easy ones to start', type: 'action' });
+    // 4. Compare roadmap effort estimates with monthly profile bandwidth and phase capacity.
+    const bandwidthTier = (typeof BANDWIDTH_TIERS !== 'undefined' ? BANDWIDTH_TIERS : [])
+        .find(tier => tier.key === profileAnswers.bandwidth);
+    const bandwidthIsUncertain = typeof CONTEXT_PROFILE_UNSURE_VALUE !== 'undefined' &&
+        profileAnswers.bandwidth === CONTEXT_PROFILE_UNSURE_VALUE;
+    const monthlyBudget = bandwidthTier?.hours ??
+        (bandwidthIsUncertain && typeof ROADMAP_BUDGETS !== 'undefined' ? ROADMAP_BUDGETS['8h'] : null);
+    const hasEffortEstimates = typeof ROADMAP_ESTIMATES !== 'undefined' &&
+        typeof roadmapDifficulty === 'function';
+    const missingEffortMetrics = hasEffortEstimates
+        ? allSelected.filter(metric => !Object.prototype.hasOwnProperty.call(
+            ROADMAP_ESTIMATES,
+            String(metric.ease_of_collection || '').toLowerCase()
+        ))
+        : allSelected;
+
+    if (missingEffortMetrics.length > 0) {
+        const names = missingEffortMetrics.map(metric => escapeContextHtml(metric.name)).join(', ');
+        addInsight({
+            text: `Total effort cannot be calculated: no roadmap effort estimate is available for ${names}.`,
+            section: 'looksFine'
+        });
+    } else if (monthlyBudget !== null) {
+        const totalEffort = allSelected.reduce((sum, metric) => sum + roadmapDifficulty(metric).estimate, 0);
+        const roadmapCapacity = monthlyBudget * phaseCount;
+        const bandwidthDescription = bandwidthIsUncertain
+            ? `the assumed ${monthlyBudget}h/month (you chose “Not sure yet”)`
+            : `your ${monthlyBudget}h/month bandwidth`;
+        let effortMessage = `Total effort ${totalEffort}h against ${bandwidthDescription}; the roadmap budget is ${monthlyBudget}h per phase (${roadmapCapacity}h across 90 days).`;
+        if (totalEffort > roadmapCapacity) {
+            effortMessage += ` The shortlist exceeds the full 90-day capacity by ${totalEffort - roadmapCapacity}h.`;
+        } else if (totalEffort > monthlyBudget) {
+            effortMessage += ` It exceeds one phase's budget but fits within the 90-day capacity.`;
+        } else {
+            effortMessage += ` It fits within one phase's budget.`;
+        }
+        addInsight({
+            text: effortMessage,
+            section: totalEffort > monthlyBudget ? 'needsReview' : 'looksFine'
+        });
+    } else {
+        addInsight({
+            text: 'Effort can be estimated, but the bandwidth comparison is unavailable because no monthly capacity answer was recorded.',
+            section: 'looksFine'
+        });
     }
 
-    // 3. Top 10% by value
+    // 5. Show gate failures as intentional shortlist overrides, not errors.
+    const hasGateAnswers = Boolean(profileAnswers.techLevel && profileAnswers.teamIntrusion);
+    if (typeof getContextPrerequisiteGateFailures === 'function' && hasGateAnswers) {
+        const gateConflicts = allSelected.map(metric => ({
+            metric,
+            failures: getContextPrerequisiteGateFailures(metric, profileAnswers)
+        })).filter(item => item.failures.length > 0);
+        if (gateConflicts.length > 0) {
+            const names = gateConflicts.map(({ metric, failures }) => {
+                const details = failures.map(failure => escapeContextHtml(failure.message)).join('; ');
+                return `<strong>${escapeContextHtml(metric.name)}</strong> (${details})`;
+            }).join(', ');
+            addInsight({
+                text: `${gateConflicts.length} shortlisted pick${gateConflicts.length === 1 ? '' : 's'} exceed${gateConflicts.length === 1 ? 's' : ''} your selected setup or developer-time limits. These are overrides you can keep if intentional: ${names}.`,
+                section: 'needsReview'
+            });
+        }
+    } else {
+        addInsight({
+            text: 'Gate conflicts cannot be checked because setup and developer-time profile answers are incomplete.',
+            section: 'looksFine'
+        });
+    }
+
+    // 6. Reuse Step 2's matched cohort and per-metric adoption counts.
+    if (typeof getMatchingBenchmarkProfiles === 'function' && typeof getBenchmarkMetricCounts === 'function') {
+        const matchingPeers = getMatchingBenchmarkProfiles();
+        if (matchingPeers.length === 0) {
+            addInsight({
+                text: 'Peer position is unavailable because no peer profiles match the current Step 2 cohort.',
+                section: 'looksFine'
+            });
+        } else {
+            const peerMetricCounts = getBenchmarkMetricCounts(matchingPeers);
+            const untrackedCount = allSelected.filter(metric =>
+                (peerMetricCounts.get(String(metric.id)) || 0) === 0
+            ).length;
+            const peerMessage = untrackedCount > 0
+                ? `${untrackedCount} of ${allSelected.length} shortlisted picks are tracked by no comparable team in the current cohort.`
+                : `All ${allSelected.length} shortlisted picks are tracked by at least one team in the current cohort.`;
+            addInsight({
+                text: peerMessage,
+                section: 'looksFine'
+            });
+        }
+    } else {
+        addInsight({
+            text: 'Peer position is unavailable because the Step 2 cohort data is not loaded.',
+            section: 'looksFine'
+        });
+    }
+
+    // Keep catalogue prominence distinct from peer adoption.
     if (Array.isArray(originalData) && originalData.length > 0) {
         const leafMetrics = originalData.filter(m => m.value !== undefined && m.value !== null);
         if (leafMetrics.length > 0) {
@@ -295,182 +312,37 @@ function buildInsights(allSelected) {
             const threshold = Math.ceil(sorted.length * 0.1);
             const top10Set = new Set(sorted.slice(0, threshold).map(m => m.id));
             const topCount = allSelected.filter(m => top10Set.has(m.id)).length;
+            const label = `<strong>catalogue's top 10% by combined company and research mentions (not peer adoption)</strong>`;
             if (topCount === 0) {
-                chips.push({ text: `None of your metrics are among the <strong>top 10% most-tracked</strong>`, type: 'action' });
-            } else if (topCount / allSelected.length >= 0.2) {
-                chips.push({ text: `${topCount} of your ${allSelected.length} metrics are in the <strong>top 10% most-tracked</strong>`, type: 'positive' });
+                addInsight({
+                    text: `None of your metrics are in the ${label}.`,
+                    section: 'looksFine'
+                });
             } else {
-                chips.push({ text: `${topCount} of your ${allSelected.length} metrics are in the <strong>top 10% most-tracked</strong>`, type: 'neutral' });
+                addInsight({
+                    text: `${topCount} of your ${allSelected.length} metrics are in the ${label}.`,
+                    section: 'looksFine'
+                });
             }
         }
     }
 
-    // 4. Outcome goal coverage
-    const knownGoals = ['Developer Experience', 'Product Excellence', 'Organizational Effectiveness'];
-    const goalLabels = { 'Developer Experience': 'Developer Experience', 'Product Excellence': 'Product Excellence', 'Organizational Effectiveness': 'Organizational Effectiveness' };
-    const goalCounts = {};
-    allSelected.forEach(m => {
-        const g = m.outcome_goals;
-        if (g && knownGoals.includes(g)) goalCounts[g] = (goalCounts[g] || 0) + 1;
-    });
-    const coveredGoals = knownGoals.filter(g => goalCounts[g] > 0);
-    const missingGoals = knownGoals.filter(g => !goalCounts[g]);
-    if (coveredGoals.length > 0) {
-        if (missingGoals.length === 0) {
-            chips.push({ text: `Covers all 3 <strong>outcome goals</strong> — good balance`, type: 'positive' });
-        } else if (missingGoals.length === 1) {
-            chips.push({ text: `No metrics for <strong>${goalLabels[missingGoals[0]]}</strong> yet — consider adding some`, type: 'action' });
-        } else {
-            const dominant = Object.entries(goalCounts).sort((a, b) => b[1] - a[1])[0];
-            chips.push({ text: `Heavy on <strong>${goalLabels[dominant[0]]}</strong> — consider adding metrics for ${missingGoals.map(g => goalLabels[g]).join(' and ')}`, type: 'action' });
-        }
-    }
-
-    // 5. Data type mix
-    const typeCounts = { qualitative: 0, quantitative: 0, both: 0 };
-    allSelected.forEach(m => { if (m.type in typeCounts) typeCounts[m.type]++; });
-    const hasQuant = typeCounts.quantitative + typeCounts.both > 0;
-    const hasQual  = typeCounts.qualitative  + typeCounts.both > 0;
-    if (hasQuant && hasQual) {
-        const parts = [];
-        if (typeCounts.quantitative > 0) parts.push(`${typeCounts.quantitative} automated`);
-        if (typeCounts.qualitative  > 0) parts.push(`${typeCounts.qualitative} self-reported`);
-        if (typeCounts.both         > 0) parts.push(`${typeCounts.both} mixed`);
-        chips.push({ text: `Good mix of <strong>collection types</strong>: ${parts.join(', ')}`, type: 'positive' });
-    } else if (hasQual && !hasQuant) {
-        chips.push({ text: `All <strong>self-reported</strong> — consider adding automated metrics for objective signals`, type: 'action' });
-    } else if (hasQuant && !hasQual) {
-        chips.push({ text: `All <strong>automated</strong> — consider adding self-reported metrics for developer sentiment`, type: 'action' });
-    }
-
-    // 6. Category (parent) coverage
-    if (Array.isArray(originalData) && originalData.length > 0) {
-        const rootIds = new Set(originalData.filter(m => !m.parent || m.parent === 0).map(m => m.id));
-        const categoryIds = new Set(originalData.filter(m => m.parent && rootIds.has(m.parent)).map(m => m.id));
-        const totalTopCategories = categoryIds.size;
-
-        const parentOf = {};
-        originalData.forEach(m => { if (m.parent) parentOf[m.id] = m.parent; });
-
-        const selectedTopCategories = new Set();
-        allSelected.forEach(m => {
-            let id = m.id;
-            while (id) {
-                if (categoryIds.has(id)) { selectedTopCategories.add(id); break; }
-                id = parentOf[id];
-            }
-
+    // Preserve the tracking-status insights.
+    if (capturingInSelected.length > 0 && plannedInSelected.length === 0) {
+        addInsight({
+            text: 'All selected metrics are already being tracked — consider planning which ones to add next.',
+            section: 'needsReview'
         });
-
-        const n = selectedTopCategories.size;
-        if (n > 0 && totalTopCategories > 0) {
-            const ratio = n / totalTopCategories;
-            const catLabel = n === totalTopCategories ? `all ${totalTopCategories}` : `${n} of ${totalTopCategories}`;
-            if (ratio < 0.3) {
-                chips.push({ text: `Covering ${catLabel} <strong>metric categories</strong> — consider exploring different perspectives`, type: 'action' });
-            } else if (ratio >= 0.6) {
-                chips.push({ text: `Covering ${catLabel} <strong>metric categories</strong> — great breadth`, type: 'positive' });
-            } else {
-                chips.push({ text: `Covering ${catLabel} <strong>metric categories</strong> — room to diversify`, type: 'neutral' });
-            }
-        }
     }
-
-    // 7. Framework alignment (SPACE, DORA, DX Core 4 prioritised over lesser-known ones)
-    const knownFrameworks = ['SPACE Framework', 'DevEx Framework', 'DORA Framework', 'McKinsey Framework', 'EEBO Framework', 'DX Core 4 Framework'];
-    const frameworkPriority = new Set(['SPACE Framework', 'DORA Framework', 'DX Core 4 Framework']);
-    const frameworkCounts = {};
-    allSelected.forEach(m => {
-        if (!Array.isArray(m.research)) return;
-        const seen = new Set();
-        m.research.forEach(r => {
-            if (knownFrameworks.includes(r.name) && !seen.has(r.name)) {
-                seen.add(r.name);
-                frameworkCounts[r.name] = (frameworkCounts[r.name] || 0) + 1;
-            }
+    if (plannedInSelected.length > 0 && capturingInSelected.length === 0) {
+        addInsight({
+            text: 'None of your picks are being collected yet — the roadmap will sequence how you start.',
+            section: 'looksFine'
         });
-    });
-    const frameworkEntries = Object.entries(frameworkCounts).sort((a, b) => {
-        const countDiff = b[1] - a[1];
-        if (countDiff !== 0) return countDiff;
-        return (frameworkPriority.has(b[0]) ? 1 : 0) - (frameworkPriority.has(a[0]) ? 1 : 0);
-    });
-    // Promote a priority framework if it's within 75% of the top count
-    if (frameworkEntries.length > 1 && !frameworkPriority.has(frameworkEntries[0][0])) {
-        const topCount = frameworkEntries[0][1];
-        const priorityIdx = frameworkEntries.findIndex(([n, c]) => frameworkPriority.has(n) && c >= topCount * 0.75);
-        if (priorityIdx > 0) {
-            const [promoted] = frameworkEntries.splice(priorityIdx, 1);
-            frameworkEntries.unshift(promoted);
-        }
-    }
-    if (frameworkEntries.length > 0) {
-        const total = allSelected.length;
-        const [topName, topCount] = frameworkEntries[0];
-        // SPACE and DORA get their own dedicated coverage chips below (#8/#9), so don't
-        // repeat them here when they are the single dominant framework.
-        const hasDedicatedChip = topName === 'SPACE Framework' || topName === 'DORA Framework';
-        if (topCount === total && frameworkEntries.length === 1) {
-            if (!hasDedicatedChip) chips.push({ text: `All metrics align with <strong>${frameworkLink(topName)}</strong> — consider drawing from other frameworks`, type: 'action' });
-        } else if (topCount / total > 0.5) {
-            if (!hasDedicatedChip) chips.push({ text: `${topCount} of ${total} metrics align with the <strong>${frameworkLink(topName)}</strong>`, type: 'neutral' });
-        } else {
-            const list = frameworkEntries.slice(0, 3).map(([n, c]) => `${n.replace(' Framework', '')} (${c})`).join(', ');
-            const more = frameworkEntries.length > 3 ? `, +${frameworkEntries.length - 3} more` : '';
-            const fwLabel = frameworkEntries.length === 1 ? 'framework' : 'frameworks';
-            chips.push({ text: `Drawing from <strong>${frameworkEntries.length} ${fwLabel}</strong>: ${list}${more}`, type: 'positive' });
-        }
-    }
-
-    // 8. SPACE Framework coverage
-    const spaceTotal = originalData.filter(m => m.value !== undefined && Array.isArray(m.research) && m.research.some(r => r.name === 'SPACE Framework')).length;
-    const spaceSelected = allSelected.filter(m => Array.isArray(m.research) && m.research.some(r => r.name === 'SPACE Framework')).length;
-    if (spaceTotal > 0) {
-        if (spaceSelected === 0) {
-            chips.push({ text: `<strong>${frameworkExploreLink('SPACE Framework')}:</strong> no metrics in your selection yet`, type: 'action' });
-        } else if (spaceSelected === spaceTotal) {
-            chips.push({ text: `Covers all ${spaceTotal} <strong>${frameworkExploreLink('SPACE Framework')} metrics</strong>`, type: 'positive' });
-        } else {
-            chips.push({ text: `<strong>${frameworkExploreLink('SPACE Framework')}:</strong> ${spaceSelected} of ${spaceTotal} metrics covered`, type: spaceSelected / spaceTotal >= 0.5 ? 'positive' : 'neutral' });
-        }
-    }
-
-    // 9. DORA Framework coverage
-    const doraTotal = originalData.filter(m => m.value !== undefined && Array.isArray(m.research) && m.research.some(r => r.name === 'DORA Framework')).length;
-    const doraSelected = allSelected.filter(m => Array.isArray(m.research) && m.research.some(r => r.name === 'DORA Framework')).length;
-    if (doraTotal > 0) {
-        if (doraSelected === 0) {
-            chips.push({ text: `<strong>${frameworkExploreLink('DORA Framework')}:</strong> no metrics in your selection yet`, type: 'action' });
-        } else if (doraSelected === doraTotal) {
-            chips.push({ text: `Covers all ${doraTotal} <strong>${frameworkExploreLink('DORA Framework')} metrics</strong>`, type: 'positive' });
-        } else {
-            chips.push({ text: `<strong>${frameworkExploreLink('DORA Framework')}:</strong> ${doraSelected} of ${doraTotal} metrics covered`, type: doraSelected / doraTotal >= 0.5 ? 'positive' : 'neutral' });
-        }
-    }
-
-    // 10. Collection burden in planned list
-    if (plannedInSelected.length >= 2) {
-        const easyPlanned    = plannedInSelected.filter(m => m.ease_of_collection?.toLowerCase() === 'easy').length;
-        const complexPlanned = plannedInSelected.filter(m => m.ease_of_collection?.toLowerCase() === 'complex').length;
-        if (complexPlanned === plannedInSelected.length) {
-            chips.push({ text: `All planned metrics require significant collection effort`, type: 'neutral' });
-        } else if (complexPlanned > 0 && complexPlanned / plannedInSelected.length >= 0.6) {
-            chips.push({ text: `Most planned metrics require significant collection effort`, type: 'neutral' });
-        }
-    }
-
-    // 11. Overload — soft meta-warning, shown last
-    if (allSelected.length > 20) {
-        const easyCapturing = capturingInSelected.filter(m => m.ease_of_collection?.toLowerCase() === 'easy').length;
-        const lowOverhead = easyCapturing >= allSelected.length * 0.8;
-        if (!lowOverhead) {
-            chips.push({ text: `${allSelected.length} metrics is a lot to act on at once — consider narrowing to a more focused set for better traction`, type: 'action' });
-        }
     }
 
     return chips;
 }
-
 function renderInsights() {
     const el = document.getElementById('ns-insights');
     if (!el) return;
@@ -492,82 +364,29 @@ function renderInsights() {
     }
 
     const iconMap = { positive: '&#10003;', action: '&rarr;', neutral: '&ndash;' };
+    const renderGroup = (title, items, { expanded = false, count = false, className = '' } = {}) => {
+        if (items.length === 0) return '';
+        return `
+            <details class="ns-insights-group ${className}"${expanded ? ' open' : ''}>
+                <summary class="ns-insights-title">${title}${count ? ` (${items.length})` : ''}</summary>
+                <ul class="ns-insights-list">
+                    ${items.map(({ text, type }) => `<li class="ns-insight ns-insight--${type}"><span class="ns-insight-icon">${iconMap[type]}</span>${text}</li>`).join('')}
+                </ul>
+            </details>
+        `;
+    };
+    const needsReview = chips.filter(chip => chip.section === 'needsReview');
+    const looksFine = chips.filter(chip => chip.section === 'looksFine');
     el.innerHTML = `
-        <ul class="ns-insights-list">
-            ${chips.map(({ text, type }) => `<li class="ns-insight ns-insight--${type}"><span class="ns-insight-icon">${iconMap[type]}</span>${text}</li>`).join('')}
-        </ul>
+        ${renderGroup('Needs review', needsReview, { expanded: true, count: true, className: 'ns-insights-group--needs-review' })}
+        ${renderGroup('Looks fine', looksFine, { count: true, className: 'ns-insights-group--looks-fine' })}
     `;
     el.style.display = '';
-}
-
-// ─── JSON Export ──────────────────────────────────────────────────────────────
-
-function exportJson() {
-    const capturingCount = clickedMetrics.filter(m => m.collectionStatus === 'capturing').length;
-    const plannedCount   = clickedMetrics.filter(m => m.collectionStatus === 'planning').length;
-    logEvent(TELEMETRY.EXPORT_JSON, { shortlistCount: clickedMetrics.length, capturingCount, plannedCount, metrics: clickedMetrics.map(m => ({ id: m.id, status: m.collectionStatus })) });
-    const now = new Date();
-    const ts  = now.toISOString().replace('T', '-').replace(/:/g, '').replace(/\.\d+Z$/, '');
-    const payload = {
-        schema_version: 1,
-        exported: now.toISOString(),
-        tool: 'DevEx Metrics Compass',
-        url: 'https://devexcompass.com',
-        metrics: clickedMetrics.map(m => ({
-            id: m.id,
-            name: m.name,
-            collectionStatus: m.collectionStatus
-        }))
-    };
-    const blob   = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const blobUrl = URL.createObjectURL(blob);
-    const anchor = document.getElementById('json-download-anchor');
-    anchor.href     = blobUrl;
-    anchor.download = `devex-compass-${ts}.json`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
 }
 
 // ─── Button wiring ────────────────────────────────────────────────────────────
 
 document.addEventListener('DOMContentLoaded', () => {
-    const downloadPdfBtn = document.getElementById('download-pdf-nextsteps');
-    if (downloadPdfBtn) {
-        downloadPdfBtn.addEventListener('click', () => {
-            if (currentRole !== ROLE.PRACTITIONER && currentRole !== ROLE.RESEARCHER) return;
-            const capturingCount = clickedMetrics.filter(m => m.collectionStatus === 'capturing').length;
-            const plannedCount   = clickedMetrics.filter(m => m.collectionStatus === 'planning').length;
-            logEvent(TELEMETRY.EXPORT_PDF, { shortlistCount: clickedMetrics.length, capturingCount, plannedCount, metrics: clickedMetrics.map(m => ({ id: m.id, status: m.collectionStatus })) });
-            if (typeof downloadPdf === 'function') downloadPdf();
-        });
-    }
-
-    const downloadJsonBtn = document.getElementById('download-json-nextsteps');
-    if (downloadJsonBtn) {
-        downloadJsonBtn.addEventListener('click', () => exportJson());
-    }
-
-    const copyLinkBtn = document.getElementById('copy-shortlist-link-nextsteps');
-    if (copyLinkBtn) {
-        copyLinkBtn.addEventListener('click', () => {
-            // Scoped to just the shortlist (+ step, so it opens straight on Step 3) —
-            // not the ambient live-synced URL, which would also carry whatever
-            // filters/role/compare/metric the sender happened to have active.
-            const params = new URLSearchParams();
-            const { current, planned } = typeof shortlistUrlParams === 'function' ? shortlistUrlParams() : { current: '', planned: '' };
-            if (current) params.set('shortlist_current', current);
-            if (planned) params.set('shortlist_planned', planned);
-            params.set('step', STEP.NEXTSTEPS);
-            const qs = typeof readableQueryString === 'function' ? readableQueryString(params) : params.toString();
-            const url = `${window.location.origin}${window.location.pathname}?${qs}`;
-            navigator.clipboard.writeText(url);
-            logEvent(TELEMETRY.SHORTLIST_LINK_COPIED, { shortlistCount: clickedMetrics.length });
-            const original = copyLinkBtn.textContent;
-            copyLinkBtn.textContent = 'Link copied!';
-            setTimeout(() => { copyLinkBtn.textContent = original; }, 1500);
-        });
-    }
-
     const clearBtn = document.getElementById('clear-all-metrics-nextsteps');
     if (clearBtn) {
         clearBtn.addEventListener('click', () => {

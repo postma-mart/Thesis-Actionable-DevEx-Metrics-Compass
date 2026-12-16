@@ -13,7 +13,6 @@ window.TELEMETRY = {
     METRIC_REMOVED:              'metric_removed',
     METRIC_STATUS_CHANGED:       'metric_status_changed',
     SHORTLIST_CLEARED:           'shortlist_cleared',
-    SHORTLIST_LINK_COPIED:       'shortlist_link_copied',
     WIZARD_STARTED:              'wizard_started',
     WIZARD_STEP:                 'wizard_step',
     WIZARD_SKIPPED:              'wizard_skipped',
@@ -26,10 +25,6 @@ window.TELEMETRY = {
     COMPARE_DIMENSION_CHANGED:   'compare_dimension_changed',
     COMPARE_PRESET_APPLIED:      'compare_preset_applied',
     COMPARE_SORTED:              'compare_sorted',
-    COMPARISON_ADDED_TO_PDF:     'comparison_added_to_pdf',
-    COMPARISON_REMOVED_FROM_PDF: 'comparison_removed_from_pdf',
-    EXPORT_PDF:                  'export_pdf',
-    EXPORT_JSON:                 'export_json',
     FEEDBACK_SUBMITTED:          'feedback_submitted',
     METRIC_REPORTED:             'metric_reported',
 };

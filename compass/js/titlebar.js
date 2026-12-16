@@ -105,7 +105,7 @@ function switchToStep(step, { allowProfilingReturn = false } = {}) {
         renderDiffView();
     }
 
-    // On entering Next Steps: render the two-column view
+    // On entering Review Metrics: render the two-column view
     if (step === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') {
         renderNextStepsView();
     }
@@ -169,13 +169,8 @@ function updateStepBar() {
                 if (sepCount) sepCount.style.display = 'none';
             }
         } else if (currentStep === STEP.NEXTSTEPS) {
-            if (hasShortlist) {
-                countEl.textContent = `${capturing + planned} metrics in my shortlist`;
-                if (sepCount) sepCount.style.display = '';
-            } else {
-                countEl.textContent = '';
-                if (sepCount) sepCount.style.display = 'none';
-            }
+            countEl.textContent = '';
+            if (sepCount) sepCount.style.display = 'none';
         } else if (currentStep === STEP.ROADMAP) {
             countEl.textContent = '';
             if (sepCount) sepCount.style.display = 'none';
@@ -230,8 +225,7 @@ function getStepHint(hasShortlist) {
         return 'Select two profiles to compare using the controls on the right';
     }
     if (currentStep === STEP.NEXTSTEPS) {
-        if (hasShortlist) return 'Review and export my shortlist';
-        return 'Go back to explore and mark metrics to build my shortlist';
+        return 'Review your selection before generating the roadmap';
     }
     if (currentStep === STEP.ROADMAP) return 'Drag ranked metrics into your 90-day plan';
     return '';

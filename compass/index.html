@@ -83,7 +83,7 @@
             <div class="step-connector"></div>
             <button class="step-btn" id="step-btn-nextsteps" data-step="nextsteps">
                 <span class="step-btn-num">3</span>
-                <span class="step-btn-label">Review &amp; Implement Metrics</span>
+                <span class="step-btn-label">Review Metrics</span>
             </button>
             <div class="step-connector"></div>
             <button class="step-btn" id="step-btn-roadmap" data-step="roadmap">
@@ -146,7 +146,7 @@
             <!-- Step 2: Diff view (shown in Compare mode) -->
             <div id="diff-view" class="diff-view" style="display:none"></div>
 
-            <!-- Step 3: Next Steps two-column view -->
+            <!-- Step 3: Review Metrics two-column view -->
             <div id="nextsteps-view" class="nextsteps-view" style="display:none">
                 <div class="nextsteps-empty-msg" id="nextsteps-empty-msg" style="display:none">
                     Explore metrics first and mark ones that interest you — they'll appear here.
@@ -544,22 +544,16 @@
                 </div>
             </div><!-- /#compare-panel -->
 
-            <!-- Step 3: Next Steps right panel (export) -->
+            <!-- Step 3: Review Metrics right panel -->
             <div id="nextsteps-panel" class="nextsteps-panel" style="display:none">
-                <div class="controls-title">Review metrics selection</div>
-                <div class="filter-description" id="nextsteps-hint-text"></div>
+                <div class="controls-title">Review Metrics</div>
                 <div id="ns-insights" class="ns-insights" style="display:none"></div>
-                <div class="ns-download-section">
-                    <div class="controls-title controls-title--download">Export metrics &amp; implement your plan</div>
-                    <div class="filter-description">Export or share your selection when you're ready.</div>
+                <div class="nextsteps-actions-section">
                     <div id="nextsteps-actions" class="nextsteps-actions nextsteps-actions--row">
-                        <button class="clear-all-metrics ns-btn-clear" id="download-json-nextsteps" title="Save your selection as a JSON file — can be re-imported later via &quot;Start with a predefined list&quot;">📤 Export JSON</button>
-                        <button class="clear-all-metrics ns-btn-clear" id="copy-shortlist-link-nextsteps" title="Copy a link that lets someone else load your shortlist">🔗 Copy shareable link</button>
                         <button class="clear-all-metrics ns-btn-clear" id="clear-all-metrics-nextsteps" title="Remove every metric from your shortlist">🗑️ Clear shortlist</button>
                     </div>
                     <button class="next-step-btn next-step-btn--primary nextsteps-roadmap-btn" id="generate-roadmap-nextsteps" type="button">🗺️ Generate roadmap</button>
                     <p id="roadmap-shortlist-required" class="filter-description" role="status" hidden>Shortlist at least one metric to generate your roadmap.</p>
-                    <a id="json-download-anchor" style="display:none"></a>
                 </div>
             </div><!-- /#nextsteps-panel -->
 
@@ -576,7 +570,7 @@
                 <button id="btn-back-explore" class="next-step-btn next-step-btn--secondary nav-btn--step-compare">&larr; Explore metrics</button>
                 <button id="btn-go-compare" class="next-step-btn next-step-btn--primary nav-btn--step-explore">Compare metrics &rarr;</button>
                 <button id="btn-back-compare" class="next-step-btn next-step-btn--secondary nav-btn--step-nextsteps">&larr; Compare metrics</button>
-                <button id="btn-go-nextsteps" class="next-step-btn next-step-btn--primary nav-btn--step-compare">Review &amp; Export &rarr;</button>
+                <button id="btn-go-nextsteps" class="next-step-btn next-step-btn--primary nav-btn--step-compare">Review &rarr;</button>
             </div>
 
         </div>
@@ -643,7 +637,7 @@
                     <div class="welcome-step-item">
                         <div class="welcome-step-pill">
                             <span class="welcome-step-num">3</span>
-                            <span class="welcome-step-name">Review & Implement Metrics</span>
+                            <span class="welcome-step-name">Review Metrics</span>
                         </div>
                         <p class="welcome-step-desc">Review your shortlist by tracking status and get insights on coverage gaps across frameworks and categories, before turning it into a plan.</p>
                     </div>
@@ -848,7 +842,7 @@
                 <div class="welcome-step-item about-step-item">
                     <div class="welcome-step-pill">
                         <span class="welcome-step-num">3</span>
-                        <span class="welcome-step-name">Review &amp; Implement</span>
+                        <span class="welcome-step-name">Review Metrics</span>
                     </div>
                     <p class="welcome-step-desc">Review your shortlist by tracking status and coverage gaps before building a 90-day roadmap.</p>
                 </div>
@@ -1003,7 +997,6 @@
     <script src="js/wizard.js"></script>
     <script src="js/titlebar.js?v=20261030-roadmap14"></script>
     <script src="js/compare.js"></script>
-    <script src="js/pdf-export.js"></script>
     <script src="js/nextsteps.js"></script>
     <script src="js/roadmap.js?v=20261030-roadmap14"></script>
     <script src="js/suggested-metrics.js"></script>

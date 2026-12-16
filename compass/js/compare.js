@@ -336,6 +336,17 @@ function getMatchingBenchmarkProfiles() {
     );
 }
 
+function getBenchmarkMetricCounts(profiles = getMatchingBenchmarkProfiles()) {
+    const counts = new Map();
+    profiles.forEach(profile => {
+        new Set(Array.isArray(profile.selected_metric_ids) ? profile.selected_metric_ids : []).forEach(id => {
+            const metricId = String(id);
+            counts.set(metricId, (counts.get(metricId) || 0) + 1);
+        });
+    });
+    return counts;
+}
+
 function renderBenchmarkResults() {
     const diffView = document.getElementById('diff-view');
     if (!diffView) return;
@@ -345,13 +356,7 @@ function renderBenchmarkResults() {
         .map(key => `${BENCHMARK_FILTER_LABELS[key]}: ${benchmarkFilters[key]}`)
         .join(' · ');
 
-    const counts = new Map();
-    profiles.forEach(profile => {
-        new Set(Array.isArray(profile.selected_metric_ids) ? profile.selected_metric_ids : []).forEach(id => {
-            const metricId = String(id);
-            counts.set(metricId, (counts.get(metricId) || 0) + 1);
-        });
-    });
+    const counts = getBenchmarkMetricCounts(profiles);
     const metricsById = new Map(
         originalData
             .filter(metric => metric.type)
@@ -473,7 +478,6 @@ function renderDiffView() {
         renderBenchmarkResults();
         updateCompareSummary(null);
         if (sortWrapper) sortWrapper.style.display = 'none';
-        updateSaveButton();
         return;
     }
 
@@ -484,7 +488,6 @@ function renderDiffView() {
         document.getElementById('diff-view').innerHTML = '<div class="centered-message">Choose what you want to compare →</div>';
         updateCompareSummary(null);
         if (sortWrapper) sortWrapper.style.display = 'none';
-        updateSaveButton();
         return;
     }
 
@@ -611,141 +614,10 @@ function renderDiffView() {
     });
 
     renderSortCharts(buildSortChartData(leftMetrics, rightMetrics));
-    updateSaveButton();
 }
 
 function shortLabel(value) {
     return value.replace(/ Framework$/i, '');
-}
-
-function getLabelForSide(type, value) {
-    if (type === 'shortlist') return 'My Shortlist';
-    if (type === 'maturity')  return MATURITY_FULL_LABEL[value] || value;
-    return shortLabel(value);
-}
-
-const SAVED_COMPARISONS_KEY = 'savedComparisonParams';
-let savedComparisonsLoaded = false;
-let clearShortlistComparisonsOnLoad = false;
-
-function saveSavedComparisonsToLocalStorage() {
-    const params = savedComparisons.map(({ leftType, leftValue, rightType, rightValue, savedAt }) =>
-        ({ leftType, leftValue, rightType, rightValue, savedAt })
-    );
-    localStorage.setItem(SAVED_COMPARISONS_KEY, JSON.stringify(params));
-}
-
-function clearShortlistDependentSavedComparisons() {
-    if (currentRole !== ROLE.PRACTITIONER && currentRole !== ROLE.RESEARCHER) return;
-    if (!savedComparisonsLoaded) {
-        clearShortlistComparisonsOnLoad = true;
-        return;
-    }
-
-    const retained = savedComparisons.filter(comparison =>
-        comparison.leftType !== 'shortlist' && comparison.rightType !== 'shortlist'
-    );
-    if (retained.length === savedComparisons.length) return;
-
-    savedComparisons.splice(0, savedComparisons.length, ...retained);
-    saveSavedComparisonsToLocalStorage();
-    updateSaveButton();
-}
-
-function loadSavedComparisonsFromLocalStorage() {
-    if (savedComparisonsLoaded) return;
-    savedComparisonsLoaded = true;
-    let params;
-    try { params = JSON.parse(localStorage.getItem(SAVED_COMPARISONS_KEY) || '[]'); } catch { return; }
-    if (clearShortlistComparisonsOnLoad) {
-        params = params.filter(comparison =>
-            comparison.leftType !== 'shortlist' && comparison.rightType !== 'shortlist'
-        );
-        localStorage.setItem(SAVED_COMPARISONS_KEY, JSON.stringify(params));
-        clearShortlistComparisonsOnLoad = false;
-    }
-    params.forEach(({ leftType, leftValue, rightType, rightValue, savedAt }) => {
-        if (!leftType || !leftValue || !rightType || !rightValue) return;
-        const leftMetrics  = filterMetricsByDimension(leftType,  leftValue);
-        const rightMetrics = filterMetricsByDimension(rightType, rightValue);
-        const leftIds      = new Set(leftMetrics.map(m => m.id));
-        const rightIds     = new Set(rightMetrics.map(m => m.id));
-        const allMetrics   = [...new Map([...leftMetrics, ...rightMetrics].map(m => [m.id, m])).values()];
-        savedComparisons.push({
-            leftType, leftValue, rightType, rightValue,
-            leftLabel:        getLabelForSide(leftType,  leftValue),
-            rightLabel:       getLabelForSide(rightType, rightValue),
-            sharedMetrics:    allMetrics.filter(m =>  leftIds.has(m.id) &&  rightIds.has(m.id)),
-            leftOnlyMetrics:  leftMetrics.filter(m => !rightIds.has(m.id)),
-            rightOnlyMetrics: rightMetrics.filter(m => !leftIds.has(m.id)),
-            savedAt: savedAt || new Date().toISOString(),
-        });
-    });
-    updateSaveButton();
-}
-
-function saveCurrentComparison() {
-    if (currentRole === ROLE.NEWCOMER) return;
-    const { leftType, leftValue, rightType, rightValue } = compareState;
-    if (leftValue === 'all' || rightValue === 'all') return;
-
-    const key = `${leftType}:${leftValue}|${rightType}:${rightValue}`;
-    if (savedComparisons.some(c => `${c.leftType}:${c.leftValue}|${c.rightType}:${c.rightValue}` === key)) {
-        return;
-    }
-
-    const leftMetrics  = filterMetricsByDimension(leftType,  leftValue);
-    const rightMetrics = filterMetricsByDimension(rightType, rightValue);
-    const leftIds      = new Set(leftMetrics.map(m => m.id));
-    const rightIds     = new Set(rightMetrics.map(m => m.id));
-    const allMetrics   = [...new Map([...leftMetrics, ...rightMetrics].map(m => [m.id, m])).values()];
-
-    savedComparisons.push({
-        leftType,  leftValue,
-        rightType, rightValue,
-        leftLabel:       getLabelForSide(leftType,  leftValue),
-        rightLabel:      getLabelForSide(rightType, rightValue),
-        sharedMetrics:   allMetrics.filter(m =>  leftIds.has(m.id) &&  rightIds.has(m.id)),
-        leftOnlyMetrics: leftMetrics.filter(m => !rightIds.has(m.id)),
-        rightOnlyMetrics: rightMetrics.filter(m => !leftIds.has(m.id)),
-        savedAt: new Date().toISOString(),
-    });
-
-    saveSavedComparisonsToLocalStorage();
-    logEvent(TELEMETRY.COMPARISON_ADDED_TO_PDF, { leftValue, rightValue, shortlistCount: clickedMetrics.length });
-    updateSaveButton();
-}
-
-function updateSaveButton() {
-    const section = document.getElementById('compare-save-section');
-    const btn     = document.getElementById('btn-save-comparison');
-    const badge   = document.getElementById('compare-save-badge');
-    if (!section || !btn || !badge) return;
-
-    if (currentRole === ROLE.NEWCOMER) {
-        section.style.display = 'none';
-        return;
-    }
-
-    const { leftValue, rightValue, leftType, rightType } = compareState;
-    const bothSelected = leftValue !== 'all' && rightValue !== 'all';
-
-    section.style.display = bothSelected ? '' : 'none';
-    if (!bothSelected) return;
-
-    const key = `${leftType}:${leftValue}|${rightType}:${rightValue}`;
-    const alreadySaved = savedComparisons.some(c => `${c.leftType}:${c.leftValue}|${c.rightType}:${c.rightValue}` === key);
-
-    btn.textContent = alreadySaved ? 'Saved to PDF Report' : '+ Save comparison to PDF Report';
-    btn.disabled = alreadySaved;
-    btn.classList.toggle('compare-save-btn--saved', alreadySaved);
-
-    if (savedComparisons.length > 0) {
-        badge.style.display = '';
-        badge.textContent = `(${savedComparisons.length} saved)`;
-    } else {
-        badge.style.display = 'none';
-    }
 }
 
 function updateCompareSummary(stats) {
@@ -999,9 +871,6 @@ function initCompareControls() {
     rightType.addEventListener('change',  () => onTypeChange(rightType, rightValue, 'right'));
     rightValue.addEventListener('change', () => onValueChange(rightValue, 'right'));
 
-    const saveBtn = document.getElementById('btn-save-comparison');
-    if (saveBtn) saveBtn.addEventListener('click', saveCurrentComparison);
-
     BENCHMARK_FILTER_KEYS.forEach(key => {
         const select = document.getElementById(`benchmark-${key}`);
         if (!select) return;
@@ -1087,7 +956,6 @@ function applyComparePreset(leftType, leftValue, rightType, rightValue) {
     if (isActive) {
         resetCompareToEmpty();
         renderDiffView();
-        updateSaveButton();
         if (typeof updateStepBar === 'function') updateStepBar();
         if (typeof scheduleUrlSync === 'function') scheduleUrlSync();
         return;

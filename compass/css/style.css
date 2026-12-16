@@ -3192,7 +3192,14 @@ a {
 .nextsteps-panel {
     display: flex;
     flex-direction: column;
+    flex: 1;
     gap: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.step-nextsteps .right-panel-scroll {
+    overflow: hidden;
 }
 
 .nextsteps-actions {
@@ -3215,15 +3222,16 @@ a {
     width: 100%;
 }
 
-.ns-download-section {
-    margin-top: 40px;
+.nextsteps-actions-section {
+    position: sticky;
+    bottom: 0;
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-top: 12px;
+    background: #f5f5f5;
+    z-index: 1;
 }
 
-.controls-title--download {
-    margin-bottom: 4px;
-}
-
-.ns-btn-export,
 .ns-btn-clear {
     width: auto !important;
     margin: 0 !important;
@@ -3232,9 +3240,6 @@ a {
     white-space: nowrap;
 }
 
-.ns-btn-export {
-    flex: 0 0 100%;
-}
 
 .ns-btn-clear {
     flex: 1 0 auto;
@@ -3253,7 +3258,19 @@ a {
 /* ─── Step 3: Insights panel (right sidebar) ─────────────────────────────── */
 
 .ns-insights {
+    flex: 1 1 auto;
+    min-height: 0;
     margin-top: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.ns-insights-group + .ns-insights-group {
+    margin-top: 16px;
+}
+
+.ns-insights-group--needs-review .ns-insights-list {
+    gap: 10px;
 }
 
 .ns-insights-title {
@@ -3865,93 +3882,6 @@ a {
     color: #1B1AFF;
 }
 
-/* ─── Step 2: Save comparison to PDF ─────────────────────────────────────── */
-
-.compare-save-section {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 10px;
-    margin-bottom: 4px;
-}
-
-.compare-save-btn {
-    padding: 0;
-    border: none;
-    background: none;
-    color: #888;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: normal;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.compare-save-btn:hover:not(:disabled) {
-    text-decoration: underline;
-}
-
-.compare-save-btn--saved,
-.compare-save-btn:disabled {
-    color: #aaa;
-    cursor: default;
-    text-decoration: none;
-}
-
-.compare-save-badge {
-    font-size: 11px;
-    color: #aaa;
-    white-space: nowrap;
-}
-
-/* ─── Step 3: Saved comparisons review (right panel) ────────────────────── */
-
-.ns-saved-comparisons {
-    margin-top: 40px;
-}
-
-.ns-saved-comparisons-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 8px;
-}
-
-.ns-saved-comparison-card {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.ns-saved-comparison-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.ns-comparison-bar {
-    height: 8px;
-    width: 100%;
-}
-
-.ns-comparison-title {
-    font-size: 12px;
-    font-weight: 500;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.ns-comparison-title--left  { color: #7c3aed; }
-.ns-comparison-title--vs    { color: #111; font-weight: 400; }
-.ns-comparison-title--right { color: #16a34a; }
-
-.ns-remove-comparison {
-    background: none;
-    border: none;
-    flex-shrink: 0;
-}
 
 /* ─── Predefined list overlay ─────────────────────────────────────────────── */
 

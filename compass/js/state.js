@@ -74,8 +74,7 @@ let activeFilters = {
 // Current "color by" dimension for the sunburst chart
 let currentColorBy = 'categorization';
 
-// Practitioner and researcher values are retained only to normalize old state
-// and keep dormant comparison/export code inert.
+// Practitioner and researcher values are retained only to normalize old state.
 const ROLE = { NEWCOMER: 'newcomer', PRACTITIONER: 'practitioner', RESEARCHER: 'researcher' };
 function normalizeRole(role) {
     return Object.values(ROLE).includes(role) ? ROLE.NEWCOMER : null;
@@ -109,9 +108,6 @@ let clickedMetrics = [];
 
 // Id of the metric whose detail popup is currently open (primary tooltip only), else null
 let openMetricId = null;
-
-// Comparisons saved from Step 2 to include in the PDF export
-let savedComparisons = [];
 
 // Misc DOM refs
 const noMetricsMessage = document.getElementById('no-metrics-message');

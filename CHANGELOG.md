@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 -- Grouped Step 3 insights by actionability
+
+- Split selection insights into "Needs review" and "Looks fine" sections using explicit per-insight classifications.
+- Renamed Step 3 to "Review Metrics," changed the Step 2 navigation label to "Review," clarified the step subtitle, and removed the unused Step 3 export controls and their implementation.
+
+## 2026-12-14 -- Made Step 3 selection insights profile-aware
+
+- Replaced catalogue-only advice with insights for roadmap capacity and type balance, profile-goal alignment, bandwidth and effort, gate overrides, and peer adoption; clarified catalogue mentions versus peer tracking.
+
 ## 2026-12-14 -- Added profile-ranked suggestions to Step 1
 
 - Added a collapsible, scrollable panel of profile-ranked metrics, styled like the roadmap's ranking cards with ranks and inline score breakdowns.

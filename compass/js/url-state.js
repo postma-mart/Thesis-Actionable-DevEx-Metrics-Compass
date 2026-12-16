@@ -1,9 +1,8 @@
 // ─── Shareable URL state ──────────────────────────────────────────────────────
 // Live-syncs Step 1 filters/role, Step 2 compare selection, the current step,
 // and the open metric popup to the URL via history.replaceState, so the
-// address bar is always a valid link to the current view. The shortlist is
-// NOT part of this ambient sync — see metrics-selection.js's
-// restoreShortlistFromUrl() and nextsteps.js's "Copy shareable link" button.
+// address bar is always a valid link to the current view. Shared shortlist
+// params are restored separately by metrics-selection.js.
 
 const SCALAR_URL_FILTERS = {
     dataType: ['qualitative', 'quantitative', 'both'],
@@ -15,11 +14,7 @@ const SCALAR_URL_FILTER_DOM_GROUP = { dataType: 'dataType', focus: 'focus-dropdo
 const COMPARE_URL_TYPES = ['company', 'framework', 'maturity', 'outcome', 'companySize', 'shortlist'];
 
 // Builds a URLSearchParams from current live-synced state, omitting anything
-// at its default. Deliberately does NOT include the shortlist — that's
-// scoped and built separately by nextsteps.js's "Copy shareable link"
-// button (see shortlistUrlParams() below), since a shortlist link should
-// carry just the shortlist, not whatever filters/role/compare/metric the
-// sender happened to have active at that moment.
+// at its default. Shared shortlist params are preserved separately by syncStateToUrl().
 function serializeStateToParams() {
     const params = new URLSearchParams();
 
@@ -56,18 +51,6 @@ function serializeStateToParams() {
     return params;
 }
 
-
-// Shortlist status IS carried across (unlike other shared state) — "already
-// tracking vs. plan to track" is the whole point of sharing a shortlist, not
-// something the recipient should have to redo. Split into two id-list params
-// by status rather than `<id>:<code>` pairs — avoids colons in the URL
-// entirely (simpler than decoding them back for readability) and reads more
-// like plain data: shortlist_current=1,2&shortlist_planned=3,4.
-function shortlistUrlParams() {
-    const current = clickedMetrics.filter(m => m.collectionStatus === 'capturing').map(m => m.id).join(',');
-    const planned = clickedMetrics.filter(m => m.collectionStatus === 'planning').map(m => m.id).join(',');
-    return { current, planned };
-}
 
 // URLSearchParams.toString() percent-encodes commas even though they're a
 // legal, unreserved character in a URL query string (RFC 3986) — decoding

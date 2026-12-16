@@ -48,10 +48,6 @@ function clearAllClickedMetrics() {
     saveClickedMetricsToLocalStorage();
     logEvent(TELEMETRY.SHORTLIST_CLEARED, { previousCount: prevCount, currentStep });
     if (typeof invalidateRoadmapConfirmation === 'function') invalidateRoadmapConfirmation();
-    if (currentRole !== ROLE.NEWCOMER &&
-        typeof clearShortlistDependentSavedComparisons === 'function') {
-        clearShortlistDependentSavedComparisons();
-    }
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.COMPARE && typeof renderDiffView === 'function') renderDiffView();
     if (typeof currentStep !== 'undefined' && currentStep === STEP.NEXTSTEPS && typeof renderNextStepsView === 'function') renderNextStepsView();
@@ -95,11 +91,8 @@ function loadClickedMetricsFromLocalStorage() {
     }
 }
 
-// Restores a shortlist shared via a "Copy shareable link" URL. Each metric
-// carries the sharer's own capturing/planning status (see shortlistUrlParams()
-// in url-state.js, which splits the shortlist into shortlist_current/
-// shortlist_planned id lists) — that distinction is the point of sharing a
-// shortlist, so it's preserved rather than reset.
+// Restores a shortlist from a shared URL, preserving each metric's
+// capturing/planning status from shortlist_current and shortlist_planned.
 // If the recipient's own shortlist is empty there's nothing to conflict with,
 // so it's loaded directly. Otherwise a plain confirm() asks to merge — OK
 // merges (existing metrics preserved, shared ones added/updated by id),

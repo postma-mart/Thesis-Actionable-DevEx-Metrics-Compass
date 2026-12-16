@@ -383,7 +383,6 @@ function filterData() {
     updateActiveFilterPills();
     if (typeof updateStepBar === 'function') updateStepBar();
     if (typeof refreshCompareValueDropdowns === 'function') refreshCompareValueDropdowns();
-    if (typeof loadSavedComparisonsFromLocalStorage === 'function') loadSavedComparisonsFromLocalStorage();
     if (typeof scheduleUrlSync === 'function') scheduleUrlSync();
 }
 
